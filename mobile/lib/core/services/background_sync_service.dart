@@ -43,8 +43,8 @@ void callbackDispatcher() {
 /// Best-effort periodic background step sync via Android WorkManager.
 ///
 /// Industry-standard pattern: the OS wakes a short-lived background isolate on
-/// a schedule (Android floor is ~15 min), we read the day's step total from the
-/// OS health store (Health Connect), and POST it to `/activity/sync`. This runs
+/// a schedule (Android floor is ~15 min), we read the day's stored step total
+/// and POST it to `/activity/sync`. This runs
 /// even when the app process has been killed, so points keep accruing without
 /// the user opening the app.
 class BackgroundSyncService {
@@ -85,7 +85,7 @@ class BackgroundSyncService {
     }
   }
 
-  /// Read today's step total (Health Connect first, stored pedometer fallback)
+  /// Read today's validated step total, with Health Connect for fallback devices,
   /// and sync it to the backend. Returns true on success / nothing-to-do.
   static Future<bool> performSync() async {
     final prefs = await SharedPreferences.getInstance();
@@ -107,12 +107,17 @@ class BackgroundSyncService {
     final todayStr = DateFormat('yyyy-MM-dd').format(now);
 
     // 2. Resolve today's step total.
-    var steps = await _resolveTodaySteps(now, todayStr);
+    final validateOnly =
+        prefs.getBool('stepsy_validated_motion') == true ||
+        prefs.getString('stepsy_health_excluded_date') == todayStr;
+    var steps = await _resolveTodaySteps(prefs, now, todayStr, validateOnly);
     // Stop may have been pressed while Health Connect was reading.
     await prefs.reload();
     if (prefs.getBool('stepsy_tracking_paused') == true) return true;
-    if (prefs.getString('stepsy_health_excluded_date') == todayStr) {
-      steps = await _resolveTodaySteps(now, todayStr);
+    if (!validateOnly &&
+        (prefs.getBool('stepsy_validated_motion') == true ||
+            prefs.getString('stepsy_health_excluded_date') == todayStr)) {
+      steps = await _resolveTodaySteps(prefs, now, todayStr, true);
     }
     if (steps <= 0) {
       return true; // no steps recorded yet today
@@ -162,17 +167,16 @@ class BackgroundSyncService {
     }
   }
 
-  /// Prefer the OS health store (updates while the app is closed); fall back to
-  /// the last pedometer total the foreground app persisted for today.
-  static Future<int> _resolveTodaySteps(DateTime now, String todayStr) async {
+  /// Use the validated sensor total when available. An external health-store
+  /// total may include motion that this device has already rejected.
+  static Future<int> _resolveTodaySteps(
+    SharedPreferences prefs,
+    DateTime now,
+    String todayStr,
+    bool excludeHealth,
+  ) async {
     var storedSteps = 0;
-    var excludeHealth = false;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      // The foreground service writes outside this isolate's preference cache.
-      await prefs.reload();
-      excludeHealth =
-          prefs.getString('stepsy_health_excluded_date') == todayStr;
       final raw = prefs.getString('stepsy_native_steps_v1');
       if (raw != null) {
         final data = jsonDecode(raw) as Map<String, dynamic>;

@@ -6,8 +6,6 @@ import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.EventChannel
 import android.content.Context
 import android.content.Intent
-import android.hardware.Sensor
-import android.hardware.SensorManager
 import java.time.LocalDate
 import android.provider.Settings
 import android.net.Uri
@@ -76,9 +74,10 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                     "snapshot" -> result.success(StepTrackingService.snapshot(this)
                         .put("service_running", StepTrackingService.running)
+                        .put("motion_validated", StepTrackingService.motionValidated(this))
                         .put("paused", StepTrackingService.paused(this))
                         .put("health_allowed", StepTrackingService.healthAllowed(this))
-                        .put("sensor_available", (getSystemService(Context.SENSOR_SERVICE) as SensorManager).getDefaultSensor(Sensor.TYPE_STEP_COUNTER) != null)
+                        .put("sensor_available", StepTrackingService.motionAvailable(this))
                         .toString())
                     "mergeHealth" -> result.success(StepTrackingService.update(this) {
                         if (StepTrackingService.healthAllowed(this)) it.mergeHealth(call.argument<Int>("steps") ?: 0, LocalDate.now().toString(),

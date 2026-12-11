@@ -119,8 +119,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(path: '/support', parentNavigatorKey: _rootNavigatorKey, builder: (_, _) => const SupportScreen()),
-      GoRoute(path: '/privacy', parentNavigatorKey: _rootNavigatorKey, builder: (_, _) => const PrivacyScreen()),
+      GoRoute(
+        path: '/support',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, _) => const SupportScreen(),
+      ),
+      GoRoute(
+        path: '/privacy',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, _) => const PrivacyScreen(),
+      ),
       GoRoute(
         path: '/splash',
         builder: (context, state) => const SplashScreen(),
@@ -213,6 +221,14 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/rewards',
                 builder: (context, state) => const RewardsScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'brand/:partnerId',
+                    builder: (context, state) => RewardsScreen(
+                      partnerId: state.pathParameters['partnerId']!,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

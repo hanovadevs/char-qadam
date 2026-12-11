@@ -23,6 +23,7 @@ class MainScaffold extends ConsumerStatefulWidget {
 class _MainScaffoldState extends ConsumerState<MainScaffold>
     with WidgetsBindingObserver {
   Timer? _revalidationTimer;
+  Timer? _warmWallet;
   final _freshAt = <int, DateTime>{};
   @override
   void initState() {
@@ -30,14 +31,18 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      // Warm the small primary pages after the first frame, without gating
-      // navigation on requests or constructing the offscreen widget trees.
-      ref.read(pointsProvider);
-      ref.read(rewardsProvider);
-      ref.read(walletProvider);
-      for (var index = 0; index < 5; index++) {
-        _freshAt[index] = DateTime.now();
-      }
+      // The visible page loads its own data. Warm Wallet after startup's
+      // tracking, profile and balance requests have started.
+      _freshAt[navigationShell.currentIndex] = DateTime.now();
+      _warmWallet = Timer(const Duration(seconds: 2), () {
+        if (!mounted ||
+            WidgetsBinding.instance.lifecycleState !=
+                AppLifecycleState.resumed) {
+          return;
+        }
+        ref.read(walletProvider);
+        _freshAt.putIfAbsent(3, DateTime.now);
+      });
     });
     _revalidationTimer = Timer.periodic(const Duration(minutes: 1), (_) {
       if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
@@ -79,6 +84,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _revalidationTimer?.cancel();
+    _warmWallet?.cancel();
     super.dispose();
   }
 

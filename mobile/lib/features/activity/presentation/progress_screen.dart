@@ -18,6 +18,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
   String _range = 'weeks';
   int? _selected;
   bool _loading = true;
+  bool _requested = false;
   String? _error;
   @override
   void initState() {
@@ -26,14 +27,24 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
   }
 
   Future<void> _fetch() async {
+    if (_loading && _requested) return;
     setState(() {
       _loading = true;
       _error = null;
     });
+    final repository = ref.read(activityRepositoryProvider);
+    if (!_requested) {
+      _requested = true;
+      try {
+        final saved = await repository.getCachedHistory('6months');
+        if (!mounted) return;
+        if (saved != null) setState(() => _days = saved.days);
+      } catch (_) {
+        // A missing or older cache must not prevent the network refresh.
+      }
+    }
     try {
-      final data = await ref
-          .read(activityRepositoryProvider)
-          .getActivityHistory(range: '6months');
+      final data = await repository.getActivityHistory(range: '6months');
       if (mounted) {
         setState(() {
           _days = data.days;
@@ -133,7 +144,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
             ),
             const SizedBox(height: 20),
             if (_error != null) StatusNotice(_error!, onRetry: _fetch),
-            if (_loading)
+            if (_loading && _days.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(20),
                 child: Center(child: CircularProgressIndicator()),

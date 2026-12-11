@@ -280,6 +280,9 @@ void main() {
       repo.balance.complete(
         BalanceModel(balance: 60, totalEarned: 80, totalSpent: 20),
       );
+      await tester.pump();
+      expect(notifier.state.balanceData?.balance, 60);
+      expect(notifier.state.isLoading, isTrue);
       repo.history.complete(emptyLedger);
       await refresh;
       expect(notifier.state.balanceData?.balance, 60);

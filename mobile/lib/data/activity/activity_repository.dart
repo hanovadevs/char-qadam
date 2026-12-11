@@ -15,6 +15,7 @@ class ActivitySummaryUnavailable implements Exception {}
 class ActivityRepository {
   final ApiClient apiClient;
   final CacheService cacheService;
+  final _historyRequests = <String, Future<ActivityRangeModel>>{};
 
   ActivityRepository({required this.apiClient, required this.cacheService});
 
@@ -67,9 +68,22 @@ class ActivityRepository {
   }
 
   /// Get aggregated step history for range: 'today' | 'week' | 'month' (with offline cache fallback).
-  Future<ActivityRangeModel> getActivityHistory({
-    String range = 'today',
-  }) async {
+  Future<ActivityRangeModel> getActivityHistory({String range = 'today'}) =>
+      _historyRequests.putIfAbsent(
+        range,
+        () => _fetchHistory(
+          range,
+        ).whenComplete(() => _historyRequests.remove(range)),
+      );
+
+  Future<ActivityRangeModel?> getCachedHistory(String range) async {
+    final data = await cacheService.getCachedData('activity_history_$range');
+    return data is Map<String, dynamic>
+        ? ActivityRangeModel.fromJson(data)
+        : null;
+  }
+
+  Future<ActivityRangeModel> _fetchHistory(String range) async {
     final cacheKey = 'activity_history_$range';
     try {
       final response = await apiClient.get(
@@ -80,10 +94,8 @@ class ActivityRepository {
       await cacheService.cacheData(cacheKey, data);
       return ActivityRangeModel.fromJson(data);
     } catch (e) {
-      final cached = await cacheService.getCachedData(cacheKey);
-      if (cached != null && cached is Map<String, dynamic>) {
-        return ActivityRangeModel.fromJson(cached);
-      }
+      final cached = await getCachedHistory(range);
+      if (cached != null) return cached;
       if (e is DioException) {
         final detail =
             e.response?.data?['detail']?.toString() ??

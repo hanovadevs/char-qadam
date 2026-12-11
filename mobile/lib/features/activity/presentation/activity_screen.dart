@@ -96,9 +96,13 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
     final tracking = ref.watch(trackingControllerProvider);
     final weekly = ref.watch(weeklyActivityProvider);
     final prefs = ref.watch(experienceProvider);
-    final balance = ref.watch(pointsProvider).balanceData?.balance;
-    final inventory = ref.watch(rewardsProvider);
-    final eligible = inventory.offers.where((o) => eligibleReward(o)).toList();
+    final balance = ref.watch(
+      pointsProvider.select((state) => state.balanceData?.balance),
+    );
+    final (offers, loading) = ref.watch(
+      rewardsProvider.select((state) => (state.offers, state.isLoading)),
+    );
+    final eligible = offers.where((o) => eligibleReward(o)).toList();
     final chosen = eligible.where((o) => o.id == prefs.rewardId).firstOrNull;
     final reward = chosen ?? suggestedReward(eligible, balance);
     // Movement is live from the persisted sensor; only points await the API.
@@ -280,9 +284,17 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
             if (state.errorMessage != null)
               StatusNotice(state.errorMessage!, onRetry: _sync),
             if (tracking?.paused == true)
-              const Text(
-                'Tracking paused. Resume below your reward goal.',
-                style: AppTheme.captionStyle,
+              SurfaceCard(
+                color: AppTheme.peachWash,
+                child: Row(
+                  children: [
+                    const Expanded(child: Text('Tracking paused')),
+                    TextButton(
+                      onPressed: () => context.push('/tracking-help'),
+                      child: const Text('Resume tracking'),
+                    ),
+                  ],
+                ),
               ),
             if (!state.hasPermission && !state.isSyncing)
               StatusNotice(
@@ -420,7 +432,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
                   ],
                 ),
               )
-            else if (!inventory.isLoading)
+            else if (!loading)
               ListTile(
                 key: tourKey(ref, 'steps.reward'),
                 contentPadding: EdgeInsets.zero,

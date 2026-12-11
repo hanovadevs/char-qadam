@@ -16,7 +16,8 @@ class RewardCard extends StatelessWidget {
   final int? balance;
   final bool busy;
   final VoidCallback onRedeem;
-  final VoidCallback? onDetails, onClaimed;
+  final VoidCallback? onDetails, onClaimed, onBrand;
+  final bool showCover;
   final ValueChanged<Uri>? onOpenLocation;
   const RewardCard({
     super.key,
@@ -27,6 +28,8 @@ class RewardCard extends StatelessWidget {
     this.onOpenLocation,
     this.onDetails,
     this.onClaimed,
+    this.onBrand,
+    this.showCover = true,
   });
   @override
   Widget build(BuildContext context) {
@@ -56,41 +59,53 @@ class RewardCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                key: ValueKey('cover-${offer.id}'),
-                width: 82,
-                height: 108,
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: AppTheme.peachWash,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: offer.partnerCoverImageUrl == null
-                    ? const Icon(
-                        Icons.card_giftcard_rounded,
-                        color: AppTheme.accentSolid,
-                        size: 30,
-                      )
-                    : Image.network(
-                        offer.partnerCoverImageUrl!,
-                        fit: BoxFit.cover,
-                        cacheWidth: 256,
-                        semanticLabel: '${offer.partnerName ?? 'Store'} cover',
-                        errorBuilder: (_, _, _) => const Icon(
-                          Icons.storefront_rounded,
+              if (showCover)
+                Container(
+                  key: ValueKey('cover-${offer.id}'),
+                  width: 82,
+                  height: 108,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: AppTheme.peachWash,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: offer.partnerCoverImageUrl == null
+                      ? const Icon(
+                          Icons.card_giftcard_rounded,
                           color: AppTheme.accentSolid,
+                          size: 30,
+                        )
+                      : Image.network(
+                          offer.partnerCoverImageUrl!,
+                          fit: BoxFit.cover,
+                          cacheWidth: 256,
+                          semanticLabel:
+                              '${offer.partnerName ?? 'Store'} cover',
+                          errorBuilder: (_, _, _) => const Icon(
+                            Icons.storefront_rounded,
+                            color: AppTheme.accentSolid,
+                          ),
                         ),
-                      ),
-              ),
-              const SizedBox(width: 12),
+                ),
+              if (showCover) const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      offer.partnerName ?? 'Stepsy partner',
-                      style: AppTheme.captionStyle,
-                    ),
+                    if (onBrand != null)
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton(
+                          onPressed: onBrand,
+                          style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                          child: Text(offer.partnerName ?? 'Stepsy partner'),
+                        ),
+                      )
+                    else if (showCover)
+                      Text(
+                        offer.partnerName ?? 'Stepsy partner',
+                        style: AppTheme.captionStyle,
+                      ),
                     const SizedBox(height: 4),
                     Text(
                       discountLabel(offer.discountType, offer.discountValue),

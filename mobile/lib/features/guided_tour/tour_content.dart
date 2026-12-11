@@ -98,7 +98,7 @@ const tourStops = [
     'rewards.filters',
     'Choosing a reward',
     'Find your next little win.',
-    'Search by reward, brand or location, then choose Explore all or Within my points. The second filter helps you find affordable offers. If no offers are available yet, this area will say so; you can return later. I never add sample offers or spend your points during this tour.',
+    'Search by voucher, brand or location. Within my points shows offers you can afford, and Claimed shows vouchers you’ve already picked up. To see more from one shop, tap its name on a voucher or find it in Brands.',
     clip: 'peek',
   ),
   TourStop(

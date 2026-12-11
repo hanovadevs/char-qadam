@@ -40,7 +40,9 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(pointsProvider);
     final balance = state.balanceData;
-    final today = ref.watch(activityProvider).pointsEarnedToday;
+    final today = ref.watch(
+      activityProvider.select((state) => state.pointsEarnedToday),
+    );
     final number = NumberFormat.decimalPattern();
     return Scaffold(
       appBar: const CozyAppBar(),

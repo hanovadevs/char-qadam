@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/services/haptics_service.dart';
+import '../../../core/services/store_location.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/stepsy_ui.dart';
 import '../../../core/widgets/cozy_scene.dart';
@@ -19,7 +20,8 @@ import '../reward_goal.dart';
 import 'reward_fireworks.dart';
 
 class RewardsScreen extends ConsumerStatefulWidget {
-  const RewardsScreen({super.key});
+  final String? partnerId;
+  const RewardsScreen({super.key, this.partnerId});
   @override
   ConsumerState<RewardsScreen> createState() => _RewardsScreenState();
 }
@@ -27,9 +29,23 @@ class RewardsScreen extends ConsumerStatefulWidget {
 class _RewardsScreenState extends ConsumerState<RewardsScreen> {
   String _filter = 'all';
   String _search = '';
+  final _searchController = TextEditingController();
+  bool _browseBrands = false;
+  bool _highestPoints = false;
   String? _openedOffer;
   bool _redemptionIssue = false;
   int _redemptionEvent = 0;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _openBrand(OfferModel offer) {
+    FocusScope.of(context).unfocus();
+    context.push('/rewards/brand/${Uri.encodeComponent(offer.partnerId)}');
+  }
 
   Future<void> _refreshAll() => Future.wait([
     ref.read(rewardsProvider.notifier).fetchOffers(),
@@ -62,6 +78,8 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
     HapticsService.light();
     // Select active even when Wallet was previously left on Used or Expired.
     ref.read(walletProvider.notifier).fetchVouchers('active');
+    final celebrate = !result.isReplay;
+    if (celebrate) showRewardFireworks(context);
     context.go(
       Uri(
         path: '/wallet',
@@ -71,8 +89,6 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
         },
       ).toString(),
     );
-    await WidgetsBinding.instance.endOfFrame;
-    if (mounted && !result.isReplay) showRewardFireworks(context);
     await notifier.acknowledgePurchase(offerId, result.requestKey);
   }
 
@@ -206,6 +222,15 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
                 ),
               if (offer.partnerLocation != null)
                 Text(offer.partnerLocation!, style: AppTheme.bodyStyle),
+              if (widget.partnerId == null && offer.partnerId.isNotEmpty)
+                TextButton.icon(
+                  onPressed: () {
+                    Navigator.pop(sheetContext);
+                    _openBrand(offer);
+                  },
+                  icon: const Icon(Icons.storefront_outlined),
+                  label: const Text('Browse brand vouchers'),
+                ),
               if (offer.endsAt != null)
                 Text(
                   'Offer ends ${DateFormat('d MMM yyyy, h:mm a').format(offer.endsAt!.toLocal())}',
@@ -305,167 +330,361 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(rewardsProvider);
-    final points = ref.watch(pointsProvider);
-    final balance = points.balanceData?.balance;
+    final balance = ref.watch(
+      pointsProvider.select((value) => value.balanceData?.balance),
+    );
+    final partnerId = widget.partnerId;
+    final brand = partnerId == null
+        ? null
+        : state.offers
+              .where((offer) => offer.partnerId == partnerId)
+              .firstOrNull;
+    final query = _search.trim().toLowerCase();
+    final terms = query.isEmpty
+        ? const <String>[]
+        : query.split(RegExp(r'\s+'));
+    final now = DateTime.now();
     final offers = state.offers.where((o) {
-      final text =
-          '${o.title} ${o.partnerName ?? ''} ${o.partnerLocation ?? ''}'
-              .toLowerCase();
-      return text.contains(_search.toLowerCase()) &&
-          (_filter != 'ready' ||
-              (!o.alreadyRedeemed &&
-                  balance != null &&
-                  balance >= o.pointsCost &&
-                  (o.inventory == null || o.inventory! > 0)));
+      if (partnerId != null && o.partnerId != partnerId) return false;
+      if (terms.isNotEmpty) {
+        final text =
+            '${o.title} ${o.description ?? ''} ${o.partnerName ?? ''} '
+                    '${o.partnerLocation ?? ''} ${discountLabel(o.discountType, o.discountValue)}'
+                .toLowerCase();
+        if (!terms.every(text.contains)) return false;
+      }
+      return switch (_filter) {
+        'ready' =>
+          balance != null &&
+              balance >= o.pointsCost &&
+              eligibleReward(o, now: now),
+        'available' => eligibleReward(o, now: now),
+        'claimed' => o.alreadyRedeemed,
+        _ => true,
+      };
     }).toList();
-    final candidates = offers.where((o) => eligibleReward(o)).toList();
+    offers.sort((a, b) {
+      final cost = _highestPoints
+          ? b.pointsCost.compareTo(a.pointsCost)
+          : a.pointsCost.compareTo(b.pointsCost);
+      return cost != 0 ? cost : a.title.compareTo(b.title);
+    });
+    final brands = <String, List<OfferModel>>{};
+    if (_browseBrands) {
+      for (final offer in offers) {
+        brands.putIfAbsent(offer.partnerId, () => []).add(offer);
+      }
+    }
+    final brandGroups = brands.values.toList();
+    final candidates = offers.where((o) => eligibleReward(o, now: now));
     final affordable = candidates
         .where((o) => balance != null && o.pointsCost <= balance)
-        .toList();
-    final guided = affordable.firstOrNull ?? candidates.firstOrNull;
-    final requested = GoRouterState.of(context).uri.queryParameters['offer'];
-    final requestKey =
-        '$requested:${GoRouterState.of(context).uri.queryParameters['view']}';
-    final target = state.offers.where((o) => o.id == requested).firstOrNull;
+        .firstOrNull;
+    final guided = affordable ?? candidates.firstOrNull;
+    final requested = partnerId == null
+        ? GoRouterState.of(context).uri.queryParameters['offer']
+        : null;
+    final requestKey = requested == null
+        ? null
+        : '$requested:${GoRouterState.of(context).uri.queryParameters['view']}';
+    if (requestKey == null) _openedOffer = null;
+    final target = requested == null
+        ? null
+        : state.offers.where((o) => o.id == requested).firstOrNull;
     if (target != null && requestKey != _openedOffer) {
       _openedOffer = requestKey;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _details(target);
       });
     }
+    final header = <Widget>[
+      if (partnerId == null)
+        const CozyPageHeading(
+          title: 'Rewards',
+          subtitle: 'Little treats.\nWell earned.',
+          pose: 'peek',
+          compact: true,
+        )
+      else if (brand != null)
+        _BrandHeader(offer: brand),
+      if (partnerId == null)
+        SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(value: false, label: Text('Vouchers')),
+            ButtonSegment(value: true, label: Text('Brands')),
+          ],
+          selected: {_browseBrands},
+          onSelectionChanged: (value) =>
+              setState(() => _browseBrands = value.single),
+        ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _searchController,
+        textInputAction: TextInputAction.search,
+        onChanged: (value) => setState(() => _search = value),
+        onSubmitted: (_) => FocusScope.of(context).unfocus(),
+        decoration: InputDecoration(
+          hintText: _browseBrands
+              ? 'Search brands or vouchers'
+              : 'Search vouchers',
+          prefixIcon: const Icon(CupertinoIcons.search),
+          suffixIcon: _search.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Clear search',
+                  onPressed: () {
+                    _searchController.clear();
+                    setState(() => _search = '');
+                  },
+                  icon: const Icon(Icons.close),
+                ),
+        ),
+      ),
+      const SizedBox(height: 12),
+      FilterPills(
+        key: partnerId == null ? tourKey(ref, 'rewards.filters') : null,
+        options: const {
+          'all': 'Explore all',
+          'ready': 'Within my points',
+          'available': 'Available',
+          'claimed': 'Claimed',
+        },
+        selected: _filter,
+        onSelected: (value) => setState(() => _filter = value),
+      ),
+      if (state.isRedeeming)
+        CompanionGuide(
+          clip: 'gift',
+          event: _redemptionEvent,
+          message: 'Saving your voucher. Just a little moment…',
+        )
+      else if (_redemptionIssue)
+        CompanionGuide(
+          clip: 'reassure',
+          event: _redemptionEvent,
+          message:
+              'Let’s check the message below. I’m here when you’re ready to try again.',
+        )
+      else if (guided != null && !_browseBrands && partnerId == null)
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: () => _details(guided),
+            child: Text(
+              affordable != null ? 'Help me choose' : 'Find my next goal',
+            ),
+          ),
+        ),
+      const SizedBox(height: 20),
+      if (state.errorMessage != null)
+        StatusNotice(state.errorMessage!, onRetry: _refreshAll),
+      if (_filter == 'ready' && balance == null)
+        StatusNotice(
+          'Your points balance is unavailable.',
+          onRetry: _refreshAll,
+        ),
+      for (final entry in state.pendingPurchases.entries.where(
+        (entry) =>
+            partnerId == null ||
+            state.offers.any(
+              (offer) => offer.partnerId == partnerId && offer.id == entry.key,
+            ),
+      ))
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: SurfaceCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Let’s finish that reward.',
+                  style: AppTheme.headlineStyle,
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'A previous purchase needs confirmation. Recover it safely without paying twice.',
+                  style: AppTheme.captionStyle,
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: state.isRedeeming
+                      ? null
+                      : () => _redeem(entry.key),
+                  child: const Text('Recover purchase'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      if (state.isLoading && state.offers.isEmpty)
+        const Padding(
+          padding: EdgeInsets.all(40),
+          child: Center(child: CircularProgressIndicator()),
+        )
+      else if (offers.isEmpty)
+        EmptyState(
+          key: partnerId == null ? tourKey(ref, 'rewards.offer') : null,
+          title: query.isNotEmpty || _filter == 'claimed'
+              ? 'No matches yet'
+              : _filter == 'ready'
+              ? 'Your next reward is ahead.'
+              : 'No vouchers available',
+          message: _filter == 'ready'
+              ? 'Keep collecting points, or explore everything you can work towards.'
+              : query.isNotEmpty || _filter != 'all'
+              ? 'Try another search or show all vouchers.'
+              : 'Partner offers will appear here when they’re available.',
+        )
+      else
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                _browseBrands
+                    ? '${brands.length} ${brands.length == 1 ? 'brand' : 'brands'}'
+                    : '${offers.length} ${offers.length == 1 ? 'voucher' : 'vouchers'}',
+                style: AppTheme.headlineStyle,
+              ),
+            ),
+            if (!_browseBrands)
+              PopupMenuButton<bool>(
+                tooltip: 'Sort by points',
+                initialValue: _highestPoints,
+                onSelected: (value) => setState(() => _highestPoints = value),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(
+                    value: false,
+                    child: Text('Lowest points first'),
+                  ),
+                  PopupMenuItem(
+                    value: true,
+                    child: Text('Highest points first'),
+                  ),
+                ],
+                icon: const Icon(Icons.sort_rounded),
+              ),
+          ],
+        ),
+    ];
     return Scaffold(
-      appBar: const CozyAppBar(),
+      appBar: partnerId == null
+          ? const CozyAppBar()
+          : AppBar(title: Text(brand?.partnerName ?? 'Brand vouchers')),
       body: RefreshIndicator(
         onRefresh: _refreshAll,
-        child: ListView(
-          key: tourKey(ref, 'page.2'),
+        child: ListView.builder(
+          key: partnerId == null ? tourKey(ref, 'page.2') : null,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.fromLTRB(
             20,
             8,
             20,
-            tourBottomPadding(ref, context),
+            partnerId == null ? tourBottomPadding(ref, context) : 24,
           ),
-          children: [
-            const CozyPageHeading(
-              title: 'Rewards',
-              subtitle: 'Little treats.\nWell earned.',
-              pose: 'peek',
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              onChanged: (value) => setState(() => _search = value),
-              decoration: const InputDecoration(
-                hintText: 'Search rewards',
-                prefixIcon: Icon(CupertinoIcons.search),
-              ),
-            ),
-            const SizedBox(height: 16),
-            FilterPills(
-              key: tourKey(ref, 'rewards.filters'),
-              options: const {
-                'all': 'Explore all',
-                'ready': 'Within my points',
-              },
-              selected: _filter,
-              onSelected: (value) => setState(() => _filter = value),
-            ),
-            if (state.isRedeeming)
-              CompanionGuide(
-                clip: 'gift',
-                event: _redemptionEvent,
-                message: 'Saving your voucher. Just a little moment…',
-              )
-            else if (_redemptionIssue)
-              CompanionGuide(
-                clip: 'reassure',
-                event: _redemptionEvent,
-                message:
-                    'Let’s check the message below. I’m here when you’re ready to try again.',
-              )
-            else if (guided != null)
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: () => _details(guided),
-                  child: Text(
-                    affordable.isNotEmpty
-                        ? 'Help me choose'
-                        : 'Find my next goal',
-                  ),
-                ),
-              ),
-            const SizedBox(height: 20),
-            if (points.errorMessage != null)
-              StatusNotice(points.errorMessage!, onRetry: _refreshAll),
-            if (state.errorMessage != null)
-              StatusNotice(state.errorMessage!, onRetry: _refreshAll),
-            for (final entry in state.pendingPurchases.entries)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16),
+          itemCount:
+              header.length +
+              (_browseBrands ? brandGroups.length : offers.length),
+          itemBuilder: (context, index) {
+            if (index < header.length) return header[index];
+            final item = index - header.length;
+            final key = partnerId == null && item == 0
+                ? tourKey(ref, 'rewards.offer')
+                : null;
+            if (_browseBrands) {
+              final group = brandGroups[item];
+              return Padding(
+                key: key ?? ValueKey(group.first.partnerId),
+                padding: const EdgeInsets.only(bottom: 10),
                 child: SurfaceCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Let’s finish that reward.',
-                        style: AppTheme.headlineStyle,
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'A previous purchase needs confirmation. Recover it safely without paying twice.',
-                        style: AppTheme.captionStyle,
-                      ),
-                      const SizedBox(height: 8),
-                      TextButton(
-                        onPressed: state.isRedeeming
-                            ? null
-                            : () => _redeem(entry.key),
-                        child: const Text('Recover purchase'),
-                      ),
-                    ],
+                  padding: EdgeInsets.zero,
+                  child: ListTile(
+                    leading: const Icon(
+                      Icons.storefront_outlined,
+                      color: AppTheme.accentDeep,
+                    ),
+                    title: Text(group.first.partnerName ?? 'Stepsy partner'),
+                    subtitle: Text(
+                      '${group.length} ${group.length == 1 ? 'voucher' : 'vouchers'}',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _openBrand(group.first),
+                  ),
+                ),
+              );
+            }
+            final offer = offers[item];
+            return RewardCard(
+              key: key ?? ValueKey(offer.id),
+              offer: offer,
+              balance: balance,
+              busy: state.isRedeeming,
+              onRedeem: () => _confirm(offer, balance!),
+              onDetails: () => _details(offer),
+              onClaimed: () => context.go('/wallet?offer=${offer.id}'),
+              onBrand: partnerId != null || offer.partnerId.isEmpty
+                  ? null
+                  : () => _openBrand(offer),
+              showCover: partnerId == null,
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _BrandHeader extends StatelessWidget {
+  final OfferModel offer;
+  const _BrandHeader({required this.offer});
+
+  @override
+  Widget build(BuildContext context) {
+    final location = storeLocationUri(
+      mapsUrl: offer.partnerGoogleMapsUrl,
+      name: offer.partnerName,
+      address: offer.partnerLocation,
+    );
+    final cover = offer.partnerCoverImageUrl;
+    final address = offer.partnerLocation;
+    if (cover == null && location == null && (address?.isEmpty ?? true)) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: SurfaceCard(
+        color: AppTheme.sageWash,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (cover != null)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: AspectRatio(
+                  aspectRatio: 2.8,
+                  child: Image.network(
+                    cover,
+                    cacheWidth: 768,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) =>
+                        const Center(child: Icon(Icons.storefront_outlined)),
                   ),
                 ),
               ),
-            if (state.isLoading && state.offers.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(40),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (offers.isEmpty)
-              EmptyState(
-                key: tourKey(ref, 'rewards.offer'),
-                title: _search.isNotEmpty
-                    ? 'No matches yet'
-                    : _filter == 'ready'
-                    ? 'Your next reward is ahead.'
-                    : 'Good things are on the way.',
-                message: _filter == 'ready'
-                    ? 'Keep collecting points, or explore everything you can work towards.'
-                    : _search.isNotEmpty
-                    ? 'Try a different brand, location or reward.'
-                    : 'Partner offers will appear here when they’re available.',
-              )
-            else
-              ...offers.map(
-                (offer) => RewardCard(
-                  key: offer == offers.first
-                      ? tourKey(ref, 'rewards.offer')
-                      : null,
-                  offer: offer,
-                  balance: balance,
-                  busy: state.isRedeeming,
-                  onRedeem: () => _confirm(offer, balance!),
-                  onDetails: () => _details(offer),
-                  onClaimed: () => context.go('/wallet?offer=${offer.id}'),
+            if (address?.isNotEmpty == true)
+              Padding(
+                padding: EdgeInsets.only(top: cover == null ? 0 : 12),
+                child: Text(address!, style: AppTheme.bodyStyle),
+              ),
+            if (location != null)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: () => openStoreLocation(context, location),
+                  icon: const Icon(Icons.place_outlined),
+                  label: const Text('Open in Google Maps'),
                 ),
               ),
-            const SizedBox(height: 8),
-            const Text(
-              'Pick a reward, check its terms, then show your voucher in store.',
-              textAlign: TextAlign.center,
-              style: AppTheme.captionStyle,
-            ),
           ],
         ),
       ),

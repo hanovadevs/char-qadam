@@ -17,6 +17,8 @@ class StepsyBrand extends StatelessWidget {
         'assets/icon/Stepsy_Icon_sage.png',
         width: size + 6,
         height: size + 6,
+        cacheWidth: ((size + 6) * MediaQuery.devicePixelRatioOf(context))
+            .ceil(),
       ),
       const SizedBox(width: 6),
       Flexible(
@@ -44,7 +46,9 @@ class CozyAppBar extends ConsumerWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final balance = showPoints
-        ? ref.watch(pointsProvider).balanceData?.balance
+        ? ref.watch(
+            pointsProvider.select((state) => state.balanceData?.balance),
+          )
         : null;
     return AppBar(
       automaticallyImplyLeading: false,
@@ -111,6 +115,9 @@ class _CompanionPortraitState extends State<CompanionPortrait> {
               fit: BoxFit.contain,
               filterQuality: FilterQuality.medium,
               gaplessPlayback: true,
+              cacheWidth: (widget.size * MediaQuery.devicePixelRatioOf(context))
+                  .ceil()
+                  .clamp(1, 640),
             ),
           );
     if (!widget.interactive) return content;
@@ -244,11 +251,13 @@ class CozyScene extends StatelessWidget {
 
 class CozyPageHeading extends StatelessWidget {
   final String title, subtitle, pose;
+  final bool compact;
   const CozyPageHeading({
     super.key,
     required this.title,
     required this.subtitle,
     this.pose = 'wave',
+    this.compact = false,
   });
   @override
   Widget build(BuildContext context) => Row(
@@ -259,17 +268,20 @@ class CozyPageHeading extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(title, style: AppTheme.largeTitleStyle),
-            const SizedBox(height: 12),
+            SizedBox(height: compact ? 5 : 12),
             Text(
               subtitle,
-              style: AppTheme.titleStyle.copyWith(fontSize: 22, height: 1.15),
+              style: AppTheme.titleStyle.copyWith(
+                fontSize: compact ? 17 : 22,
+                height: 1.15,
+              ),
             ),
           ],
         ),
       ),
       SizedBox(
-        width: 142,
-        height: 150,
+        width: compact ? 110 : 142,
+        height: compact ? 100 : 150,
         child: ClipRect(
           child: Stack(
             children: [
@@ -277,8 +289,8 @@ class CozyPageHeading extends StatelessWidget {
                 right: 0,
                 top: 12,
                 child: Container(
-                  width: 130,
-                  height: 130,
+                  width: compact ? 94 : 130,
+                  height: compact ? 94 : 130,
                   decoration: const BoxDecoration(
                     color: AppTheme.peachWash,
                     shape: BoxShape.circle,
@@ -287,10 +299,10 @@ class CozyPageHeading extends StatelessWidget {
               ),
               Positioned(
                 right: -30,
-                bottom: -75,
+                bottom: compact ? -55 : -75,
                 child: CompanionPortrait(
                   pose: pose,
-                  size: 235,
+                  size: compact ? 175 : 235,
                   interactive: true,
                 ),
               ),

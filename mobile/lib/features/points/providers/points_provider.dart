@@ -101,23 +101,32 @@ class PointsNotifier extends StateNotifier<PointsState> {
       }
     }
     try {
-      final (balance, history) = await (
-        pointsRepository.getBalance(),
-        pointsRepository.getHistory(limit: PointsState.pageSize, offset: 0),
+      await (
+        pointsRepository.getBalance().then((balance) {
+          if (mounted) state = state.copyWith(balanceData: balance);
+        }),
+        pointsRepository
+            .getHistory(limit: PointsState.pageSize, offset: 0)
+            .then((history) {
+              if (!mounted) return;
+              state = state.copyWith(
+                entries: history.entries,
+                total: history.total,
+                offset: history.entries.length,
+                hasMore: history.entries.length < history.total,
+                isLoadingMore: false,
+              );
+            }),
       ).wait;
-      if (!mounted) return;
-      state = PointsState(
-        balanceData: balance,
-        entries: history.entries,
-        isLoading: false,
-        total: history.total,
-        offset: history.entries.length,
-        hasMore: history.entries.length < history.total,
-      );
+      if (mounted) state = state.copyWith(isLoading: false);
     } catch (e) {
       if (!mounted) return;
       final msg = e.toString().replaceAll('Exception: ', '');
-      state = state.copyWith(isLoading: false, errorMessage: msg);
+      state = state.copyWith(
+        isLoading: false,
+        isLoadingMore: false,
+        errorMessage: msg,
+      );
     }
   }
 

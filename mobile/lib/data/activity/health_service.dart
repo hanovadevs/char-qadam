@@ -31,7 +31,7 @@ class HealthService {
   final Health _health = Health();
   final _controller = StreamController<int>.broadcast();
   final _counter = DailyStepCounter();
-  late final Future<void> _ready;
+  Future<void>? _healthConfiguration;
   StreamSubscription<dynamic>? _subscription;
   Future<void> _pending = Future.value();
   bool _disposed = false;
@@ -46,10 +46,6 @@ class HealthService {
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
   bool get _ios => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
-  HealthService() {
-    _ready = _configure();
-  }
-
   Future<void> _configure() async {
     if (!_android && !_ios) return;
     try {
@@ -60,7 +56,6 @@ class HealthService {
   }
 
   Future<bool> requestPermissions() async {
-    await _ready;
     if (_disposed || (!_android && !_ios)) return false;
     if (!await HealthConsent.hasConsent()) return false;
     var motion = false;
@@ -71,8 +66,28 @@ class HealthService {
     } catch (e) {
       debugPrint('Motion permission unavailable: $e');
     }
+    if (motion && _android && !_disposed) {
+      try {
+        await Permission.notification.request();
+        if (_disposed) return false;
+        final started = await _channel.invokeMethod<bool>('start') ?? false;
+        _subscription ??= _events.receiveBroadcastStream().listen(
+          (event) => _emit(event as int),
+          onError: (Object e) => debugPrint('Step sensor unavailable: $e'),
+        );
+        // A paused service still has motion permission. Do not show a new
+        // Health Connect prompt when the user explicitly stopped tracking.
+        if (started) return true;
+        final status = await _channel.invokeMethod<String>('trackingStatus');
+        if (jsonDecode(status ?? '{}')['paused'] == true) return true;
+      } catch (e) {
+        debugPrint('Native step tracking could not start: $e');
+      }
+      motion = false;
+    }
     var health = false;
     try {
+      await (_healthConfiguration ??= _configure());
       health =
           await _health.hasPermissions(_types, permissions: _readAccess) ==
               true ||
@@ -91,42 +106,30 @@ class HealthService {
       try {
         await Permission.notification.request();
         if (_disposed) return false;
-        if (_android) {
-          motion = await _channel.invokeMethod<bool>('start') ?? false;
-          _subscription ??= _events.receiveBroadcastStream().listen(
-            (event) {
-              _emit(event as int);
-            },
-            onError: (Object e) {
-              debugPrint('Step sensor unavailable: $e');
-            },
-          );
-        } else {
-          await _loadMotionSnapshot();
-          if (_disposed) return false;
-          _subscription ??= Pedometer.stepCountStream.listen(
-            (event) {
-              // Serialize persistence so a slow older write cannot replace newer steps.
-              _pending = _pending
-                  .then((_) async {
-                    if (_disposed) return;
-                    _counter.record(event.steps, event.timeStamp);
-                    final prefs = await SharedPreferences.getInstance();
-                    await prefs.setString(
-                      'stepsy_motion_steps_v1',
-                      jsonEncode(_counter.toJson()),
-                    );
-                    _emit(_counter.steps);
-                  })
-                  .catchError((Object e) {
-                    debugPrint('Motion persistence failed: $e');
-                  });
-            },
-            onError: (Object e) {
-              debugPrint('Motion sensor unavailable: $e');
-            },
-          );
-        }
+        await _loadMotionSnapshot();
+        if (_disposed) return false;
+        _subscription ??= Pedometer.stepCountStream.listen(
+          (event) {
+            // Serialize persistence so a slow older write cannot replace newer steps.
+            _pending = _pending
+                .then((_) async {
+                  if (_disposed) return;
+                  _counter.record(event.steps, event.timeStamp);
+                  final prefs = await SharedPreferences.getInstance();
+                  await prefs.setString(
+                    'stepsy_motion_steps_v1',
+                    jsonEncode(_counter.toJson()),
+                  );
+                  _emit(_counter.steps);
+                })
+                .catchError((Object e) {
+                  debugPrint('Motion persistence failed: $e');
+                });
+          },
+          onError: (Object e) {
+            debugPrint('Motion sensor unavailable: $e');
+          },
+        );
       } catch (e) {
         motion = false;
         debugPrint('Step tracking could not start: $e');
@@ -157,7 +160,6 @@ class HealthService {
   }
 
   Future<int> fetchTodaySteps() async {
-    await _ready;
     if (_disposed || (!_android && !_ios)) return 0;
     if (!await HealthConsent.hasConsent()) return 0;
     final now = DateTime.now();
@@ -205,6 +207,7 @@ class HealthService {
     }
     var health = 0;
     try {
+      await (_healthConfiguration ??= _configure());
       health =
           await _health.getTotalStepsInInterval(
             DateTime(now.year, now.month, now.day),
@@ -286,6 +289,9 @@ class HealthService {
         result['Tracking paused'] = data['paused'] == true ? 'Yes' : 'No';
         result['Step sensor'] = data['sensor_available'] == true
             ? 'Available'
+            : 'Unavailable';
+        result['Walking motion validation'] = data['motion_validated'] == true
+            ? 'Active'
             : 'Unavailable';
       } catch (_) {
         result['Sensor status'] = 'Unavailable';

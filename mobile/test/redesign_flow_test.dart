@@ -117,16 +117,16 @@ class PreviewPoints extends StateNotifier<PointsState>
 
 class PreviewRewards extends StateNotifier<RewardsState>
     implements RewardsNotifier {
-  int purchases = 0, acknowledgements = 0;
+  int purchases = 0, acknowledgements = 0, catalogRefreshes = 0;
   bool fail = false;
-  PreviewRewards({bool claimed = false})
+  PreviewRewards({bool claimed = false, List<OfferModel>? offers})
     : super(
         RewardsState(
-          offers: [claimed ? previewOffer.asClaimed() : previewOffer],
+          offers: offers ?? [claimed ? previewOffer.asClaimed() : previewOffer],
         ),
       );
   @override
-  Future<void> fetchOffers() async {}
+  Future<void> fetchOffers() async => catalogRefreshes++;
   @override
   Future<RedeemResultModel?> redeem(String id) async {
     purchases++;
@@ -350,6 +350,63 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+  testWidgets(
+    'brand vouchers reuse the catalog and support search and filters',
+    (tester) async {
+      final claimed = OfferModel(
+        id: 'claimed-cake',
+        partnerId: previewOffer.partnerId,
+        partnerName: previewOffer.partnerName,
+        title: 'Carrot cake voucher',
+        discountType: 'FIXED',
+        discountValue: 90,
+        pointsCost: 90,
+        status: 'ACTIVE',
+        alreadyRedeemed: true,
+      );
+      final otherBrand = OfferModel(
+        id: 'other-coffee',
+        partnerId: 'other-brand',
+        partnerName: 'Other Café',
+        title: 'Another coffee',
+        discountType: 'PERCENT',
+        discountValue: 10,
+        pointsCost: 100,
+        status: 'ACTIVE',
+      );
+      final rewards = PreviewRewards(
+        offers: [previewOffer, claimed, otherBrand],
+      );
+      final app = await mountPreview(
+        tester,
+        initialPath: '/rewards',
+        rewards: rewards,
+      );
+      final refreshes = rewards.catalogRefreshes;
+      await tester.tap(find.text('Brands'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Preview Café'));
+      await tester.pumpAndSettle();
+      expect(app.read(routerProvider).canPop(), isTrue);
+      expect(find.widgetWithText(AppBar, 'Preview Café'), findsOneWidget);
+      expect(find.text('2 vouchers'), findsOneWidget);
+      expect(find.text(otherBrand.title), findsNothing);
+      expect(rewards.catalogRefreshes, refreshes);
+      await tester.enterText(find.byType(TextField), ' COFFEE  good ');
+      await tester.pumpAndSettle();
+      expect(find.text('1 voucher'), findsOneWidget);
+      expect(find.text(previewOffer.title), findsOneWidget);
+      await tester.tap(find.byTooltip('Clear search'));
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.tap(find.text('Claimed'));
+      await tester.pumpAndSettle();
+      expect(find.text(claimed.title), findsOneWidget);
+      expect(find.text(previewOffer.title), findsNothing);
+      await capture(tester, 'brand-vouchers');
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
   testWidgets('Pip guides a real offer through explicit confirmation to its QR', (
     tester,
   ) async {
@@ -391,6 +448,36 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets(
+    'redeeming on a brand page opens the highlighted Wallet voucher',
+    (tester) async {
+      final rewards = PreviewRewards();
+      final app = await mountPreview(
+        tester,
+        initialPath: '/rewards/brand/preview-brand',
+        rewards: rewards,
+      );
+      await reveal(tester, find.text('View reward'));
+      await tester.tap(find.text('View reward'));
+      await tester.pumpAndSettle();
+      final redeem = find.text('Redeem for 200 points');
+      await reveal(tester, redeem);
+      await tester.tap(redeem);
+      await tester.pumpAndSettle();
+      final confirm = find.text('Confirm & redeem');
+      await reveal(tester, confirm);
+      await tester.tap(confirm);
+      await tester.pumpAndSettle();
+      final uri = app.read(routerProvider).routeInformationProvider.value.uri;
+      expect(uri.path, '/wallet');
+      expect(uri.queryParameters['highlight'], previewVoucher.id);
+      expect(rewards.purchases, 1);
+      expect(rewards.acknowledgements, 1);
+      expect(find.text('Show voucher'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
   testWidgets('Live steps and walking continue while points sync is delayed', (
     tester,
   ) async {

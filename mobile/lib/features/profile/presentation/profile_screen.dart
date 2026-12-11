@@ -283,7 +283,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final auth = ref.watch(authStateProvider);
     final user = auth.user;
     final goal = ref.watch(experienceProvider).goal;
-    final connected = ref.watch(activityProvider).hasPermission;
+    final connected = ref.watch(
+      activityProvider.select((state) => state.hasPermission),
+    );
     return Scaffold(
       appBar: const CozyAppBar(showPoints: false),
       body: ListView(
@@ -299,6 +301,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             title: 'You',
             subtitle: 'Your pace.\nYour space.',
             pose: 'wave',
+            compact: true,
           ),
           const SizedBox(height: 10),
           SurfaceCard(

@@ -31,13 +31,11 @@ class WalletScreen extends ConsumerStatefulWidget {
   ConsumerState<WalletScreen> createState() => _WalletScreenState();
 }
 
-class _WalletScreenState extends ConsumerState<WalletScreen>
-    with WidgetsBindingObserver {
+class _WalletScreenState extends ConsumerState<WalletScreen> {
   int _locateRequest = 0;
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _locateHighlight();
     });
@@ -52,19 +50,6 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
         if (mounted) _locateHighlight();
       });
     }
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      ref.read(walletProvider.notifier).refresh();
-    }
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
   }
 
   Future<void> _locateHighlight() async {
@@ -195,20 +180,100 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(walletProvider);
+    final offersById = {
+      for (final offer in ref.watch(rewardsProvider.select((s) => s.offers)))
+        offer.id: offer,
+    };
     final vouchers = [...state.vouchers]
       ..sort((a, b) {
-        if (a.id == widget.highlightId || a.offerId == widget.offerId) {
-          return -1;
-        }
-        if (b.id == widget.highlightId || b.offerId == widget.offerId) return 1;
+        final aMatches =
+            a.id == widget.highlightId || a.offerId == widget.offerId;
+        final bMatches =
+            b.id == widget.highlightId || b.offerId == widget.offerId;
+        if (aMatches != bMatches) return aMatches ? -1 : 1;
         return b.issuedAt.compareTo(a.issuedAt);
       });
     final highlighted = vouchers.any((v) => v.id == widget.highlightId);
+    final header = <Widget>[
+      const CozyPageHeading(
+        title: 'Wallet',
+        subtitle: 'Good things,\ncollected.',
+        pose: 'letter',
+        compact: true,
+      ),
+      const SizedBox(height: 12),
+      FilterPills(
+        key: tourKey(ref, 'wallet.filters'),
+        options: const {'active': 'Ready', 'history': 'History'},
+        selected: state.selectedStatus == 'active' ? 'active' : 'history',
+        onSelected: (status) {
+          _locateRequest++;
+          ref
+              .read(walletProvider.notifier)
+              .fetchVouchers(status == 'active' ? 'active' : 'redeemed');
+        },
+      ),
+      if (state.selectedStatus != 'active') ...[
+        const SizedBox(height: 8),
+        FilterPills(
+          options: const {
+            'redeemed': 'Used',
+            'expired': 'Expired',
+            'cancelled': 'Cancelled',
+          },
+          selected: state.selectedStatus,
+          onSelected: (status) {
+            _locateRequest++;
+            HapticsService.selection();
+            ref.read(walletProvider.notifier).fetchVouchers(status);
+          },
+        ),
+      ],
+      const SizedBox(height: 20),
+      if (highlighted)
+        StatusNotice(
+          widget.recovered
+              ? 'Purchase recovered. No extra points spent.'
+              : 'Reward unlocked. It’s right here.',
+        ),
+      if (highlighted && state.selectedStatus == 'active')
+        const CompanionGuide(
+          clip: 'point',
+          message:
+              'Your reward is right here! Tap Show voucher when you’re at the store.',
+        ),
+      if (state.errorMessage != null)
+        StatusNotice(
+          state.errorMessage!,
+          onRetry: () => ref.read(walletProvider.notifier).refresh(),
+        ),
+      if (state.isLoading && vouchers.isEmpty)
+        const Padding(
+          padding: EdgeInsets.all(16),
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      if (!state.isLoading && vouchers.isEmpty && state.errorMessage == null)
+        EmptyState(
+          key: tourKey(ref, 'wallet.voucher'),
+          title: state.selectedStatus == 'active'
+              ? 'A space for your next win.'
+              : 'Nothing here yet.',
+          message: state.selectedStatus == 'active'
+              ? 'Turn your points into something you’ll enjoy. Your vouchers will be waiting here.'
+              : state.selectedStatus == 'redeemed'
+              ? 'Rewards you use in store will appear here.'
+              : state.selectedStatus == 'cancelled'
+              ? 'Cancelled rewards stay here for your records.'
+              : 'Expired rewards will appear here.',
+          action: 'Explore rewards',
+          onAction: () => context.go('/rewards'),
+        ),
+    ];
     return Scaffold(
       appBar: const CozyAppBar(),
       body: RefreshIndicator(
         onRefresh: () => ref.read(walletProvider.notifier).refresh(),
-        child: ListView(
+        child: ListView.builder(
           key: tourKey(ref, 'page.3'),
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.fromLTRB(
@@ -217,101 +282,24 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
             20,
             tourBottomPadding(ref, context),
           ),
-          children: [
-            const CozyPageHeading(
-              title: 'Wallet',
-              subtitle: 'Good things,\ncollected.',
-              pose: 'letter',
-            ),
-            const SizedBox(height: 12),
-            FilterPills(
-              key: tourKey(ref, 'wallet.filters'),
-              options: const {'active': 'Ready', 'history': 'History'},
-              selected: state.selectedStatus == 'active' ? 'active' : 'history',
-              onSelected: (status) {
-                _locateRequest++;
-                ref
-                    .read(walletProvider.notifier)
-                    .fetchVouchers(status == 'active' ? 'active' : 'redeemed');
-              },
-            ),
-            if (state.selectedStatus != 'active') ...[
-              const SizedBox(height: 8),
-              FilterPills(
-                options: const {
-                  'redeemed': 'Used',
-                  'expired': 'Expired',
-                  'cancelled': 'Cancelled',
-                },
-                selected: state.selectedStatus,
-                onSelected: (status) {
-                  _locateRequest++;
-                  HapticsService.selection();
-                  ref.read(walletProvider.notifier).fetchVouchers(status);
-                },
+          itemCount: header.length + vouchers.length,
+          itemBuilder: (context, index) {
+            if (index < header.length) return header[index];
+            final v = vouchers[index - header.length];
+            return KeyedSubtree(
+              key: index == header.length
+                  ? tourKey(ref, 'wallet.voucher')
+                  : ValueKey(v.id),
+              child: VoucherTicket(
+                key: ValueKey('voucher-${v.id}'),
+                voucher: v,
+                selected: v.id == widget.highlightId,
+                offer: offersById[v.offerId],
+                onShow: () => _showQr(v),
+                onShare: () => _share(v),
               ),
-            ],
-            const SizedBox(height: 20),
-            if (highlighted)
-              StatusNotice(
-                widget.recovered
-                    ? 'Purchase recovered. No extra points spent.'
-                    : 'Reward unlocked. It’s right here.',
-              ),
-            if (highlighted && state.selectedStatus == 'active')
-              const CompanionGuide(
-                clip: 'point',
-                message:
-                    'Your reward is right here! Tap Show voucher when you’re at the store.',
-              ),
-            if (state.errorMessage != null)
-              StatusNotice(
-                state.errorMessage!,
-                onRetry: () => ref.read(walletProvider.notifier).refresh(),
-              ),
-            if (state.isLoading)
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Center(child: CircularProgressIndicator()),
-              ),
-            ...vouchers.map(
-              (v) => KeyedSubtree(
-                key: v == vouchers.first
-                    ? tourKey(ref, 'wallet.voucher')
-                    : null,
-                child: VoucherTicket(
-                  key: ValueKey('voucher-${v.id}'),
-                  voucher: v,
-                  selected: v.id == widget.highlightId,
-                  offer: ref
-                      .watch(rewardsProvider)
-                      .offers
-                      .where((o) => o.id == v.offerId)
-                      .firstOrNull,
-                  onShow: () => _showQr(v),
-                  onShare: () => _share(v),
-                ),
-              ),
-            ),
-            if (!state.isLoading &&
-                vouchers.isEmpty &&
-                state.errorMessage == null)
-              EmptyState(
-                key: tourKey(ref, 'wallet.voucher'),
-                title: state.selectedStatus == 'active'
-                    ? 'A space for your next win.'
-                    : 'Nothing here yet.',
-                message: state.selectedStatus == 'active'
-                    ? 'Turn your points into something you’ll enjoy. Your vouchers will be waiting here.'
-                    : state.selectedStatus == 'redeemed'
-                    ? 'Rewards you use in store will appear here.'
-                    : state.selectedStatus == 'cancelled'
-                    ? 'Cancelled rewards stay here for your records.'
-                    : 'Expired rewards will appear here.',
-                action: 'Explore rewards',
-                onAction: () => context.go('/rewards'),
-              ),
-          ],
+            );
+          },
         ),
       ),
     );
