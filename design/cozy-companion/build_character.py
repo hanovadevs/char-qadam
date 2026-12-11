@@ -30,13 +30,34 @@ def material(key):
     mat = bpy.data.materials.new('Cozy / ' + key)
     mat.diffuse_color = (*linear, 1)
     mat.use_nodes = True
-    shader = mat.node_tree.nodes.get('Principled BSDF')
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    shader = next(node for node in nodes if node.type == 'BSDF_PRINCIPLED')
     shader.inputs['Base Color'].default_value = (*linear, 1)
     shader.inputs['Roughness'].default_value = .68 if key != 'eye' else .4
     shader.inputs['Specular IOR Level'].default_value = .25
     if key in ('skin', 'nose', 'blush'):
-        shader.inputs['Subsurface Weight'].default_value = .08
+        shader.inputs['Subsurface Weight'].default_value = .12
         shader.inputs['Subsurface Radius'].default_value = (1, .45, .25)
+    if key in ('sage', 'sage_dark', 'cream', 'trouser', 'cuff', 'backpack', 'strap', 'tan'):
+        shader.inputs['Roughness'].default_value = .83
+        shader.inputs['Sheen Weight'].default_value = .24
+        shader.inputs['Sheen Roughness'].default_value = .64
+        coordinates = nodes.new('ShaderNodeTexCoord')
+        grain = nodes.new('ShaderNodeTexNoise')
+        grain.label = 'Soft cotton grain'
+        grain.inputs['Scale'].default_value = 31
+        grain.inputs['Detail'].default_value = 2
+        links.new(coordinates.outputs['Object'], grain.inputs['Vector'])
+        bump = nodes.new('ShaderNodeBump')
+        bump.inputs['Strength'].default_value = .12
+        bump.inputs['Distance'].default_value = .009
+        links.new(grain.outputs['Fac'], bump.inputs['Height'])
+        links.new(bump.outputs['Normal'], shader.inputs['Normal'])
+        pigment = nodes.new('ShaderNodeMixRGB')
+        pigment.inputs[1].default_value = (*(c * .91 for c in linear), 1)
+        pigment.inputs[2].default_value = (*(c * 1.08 for c in linear), 1)
+        links.new(grain.outputs['Fac'], pigment.inputs[0])
+        links.new(pigment.outputs[0], shader.inputs['Base Color'])
     return mat
 
 
@@ -138,12 +159,14 @@ def garment(name,parent,mat,center,width,depth,length,upper,lower):
             angle=col/sides*math.tau
             ca,sa=math.cos(angle),math.sin(angle)
             # Rounded superellipse, with loose folds instead of a beveled cube.
-            exponent=.77 if mat=='trouser' else .92
+            exponent=.91 if mat=='trouser' else .96
             a=math.copysign(abs(ca)**exponent,ca)
             b=math.copysign(abs(sa)**exponent,sa)
             hem=math.exp(-((t-.86)/.15)**2)
-            fold=(.014*math.sin(angle*4+t*13)+.012*math.cos(angle*3-t*18))*hem
-            bulge=1+.07*math.sin(math.pi*t)
+            joint=math.exp(-((t-.53)/.17)**2)
+            fold=(.018*math.sin(angle*4+t*13)+.012*math.cos(angle*3-t*18))*hem
+            fold+=.022*joint*math.sin(angle*2+t*21)
+            bulge=1+.055*math.sin(math.pi*t)
             verts.append((cx+(width(t)*bulge+fold)*a,
                           cy+(depth(t)*bulge+fold)*b,
                           cz+.012*math.sin(angle*3+t*17)*hem))
@@ -165,8 +188,8 @@ def garment(name,parent,mat,center,width,depth,length,upper,lower):
     for index,point in enumerate(sway.data):
         t=(index//sides)/rings;angle=(index%sides)/sides*math.tau
         amount=math.exp(-((t-.84)/.2)**2)
-        point.co.y+=.018*amount*math.sin(angle*3+.8)
-        point.co.z+=.010*amount*math.cos(angle*2)
+        point.co.y+=.027*amount*math.sin(angle*3+.8)
+        point.co.z+=.018*amount*math.cos(angle*2)
     return obj
 
 
@@ -224,10 +247,10 @@ def jacket_front(sign,body):
         for col in range(columns+1):
             u=col/columns
             inner=.21+.07*t
-            outer=.82-.10*t*t
+            outer=.79-.075*t*t+.04*math.sin(t*math.pi)
             x=sign*(inner+(outer-inner)*u)
-            z=1.99+1.56*t-.17*u*t*t+.025*math.sin(u*math.tau+.4)*(1-t)**4
-            y=-.49+.15*u*u+.025*math.sin(t*math.pi*2+u*3)*math.sin(t*math.pi)
+            z=2.01+1.54*t-.17*u*t*t+.047*math.sin(u*math.tau+.4)*(1-t)**4
+            y=-.55+.19*u*u+.038*math.sin(t*math.pi*2+u*3)*math.sin(t*math.pi)
             verts.append((x,y,z))
     for row in range(rows):
         for col in range(columns):
@@ -377,11 +400,11 @@ def build():
         line('Brow '+side, [(x-.045,y+.014,4.81),(x,y-.005,4.83),(x+.04,y+.014,4.815)], .014,'hair',head)
     oval('Tiny nose', (0,-.887,4.47), (.085,.062,.049), 'nose', head)
     # The reference's tiny, quiet face has no drawn mouth.
-    oval('Neck', (0,0,3.71), (.245,.23,.30), 'skin', body)
-    oval('Cream T-shirt', (0,-.01,2.85), (.59,.38,.86),'cream',body)
-    oval('Soft ribbed collar', (0,-.11,3.60), (.31,.31,.09), 'cream',body)
+    oval('Neck', (0,-.06,3.70), (.28,.25,.30), 'skin', body)
+    oval('Cream T-shirt', (0,-.045,2.81), (.62,.45,.86),'cream',body)
+    oval('Soft ribbed collar', (0,-.14,3.61), (.34,.32,.085), 'cream',body)
     box('Waistband / warm canvas', (0,-.395,2.26), (.65,.055,.19), .018,'tan',body)
-    oval('Jacket / soft rounded back', (0,.24,2.84), (.83,.45,.88),'sage',body)
+    oval('Jacket / soft rounded back', (0,.11,2.82), (.83,.57,.91),'sage',body)
     for side, sign in [('L',-1),('R',1)]:
         jacket_front(sign,body)
         panel('Folded collar '+side, [(sign*.28,-.52,3.58),(sign*.10,-.54,3.18),
@@ -399,8 +422,8 @@ def build():
     line('Backpack top handle',[(-.18,.72,3.62),(-.16,.75,3.88),(.16,.75,3.88),(.18,.72,3.62)],.065,'strap',body)
     for side,sign in [('L',-1),('R',1)]:
         # Wide straps wrap over the shoulders, not painted onto the jacket.
-        line('Backpack strap '+side,[(sign*.55,.67,3.55),(sign*.61,-.12,3.62),
-              (sign*.65,-.56,3.41),(sign*.66,-.64,2.83)],.105,'strap',body)
+        line('Backpack strap '+side,[(sign*.55,.67,3.52),(sign*.59,-.13,3.56),
+              (sign*.64,-.55,3.37),(sign*.66,-.62,2.78)],.083,'strap',body)
         for i in range(10):
             z=2.88+i*.055
             line('Strap stitch '+side+str(i),[(sign*.70,-.724,z),(sign*.70,-.724,z+.022)],.004,'stitch',body)
@@ -408,14 +431,14 @@ def build():
     for side, sign in [('L',-1),('R',1)]:
         arm = empty('CTRL Arm '+side,(sign*.74,0,3.38),body)
         forearm=empty('CTRL Forearm '+side,(sign*.20,0,-.70),arm)
-        oval('Jacket / soft shoulder '+side,(sign*.02,0,-.07),(.30,.35,.26),'sage',arm)
+        oval('Jacket / soft shoulder '+side,(sign*.01,0,-.105),(.283,.312,.30),'sage',arm)
         rolled_hem('Sleeve / rolled hem '+side,(sign*.12,-.04,-.60),(.94,1.08,.95),'sage_dark',forearm)
         oval('Hand '+side,(sign*.12,-.04,-.77),(.155,.18,.19),'skin',forearm)
         oval('Thumb '+side,(0,-.17,-.73),(.075,.08,.115),'skin',forearm)
         sleeve=garment('Jacket / continuous sleeve '+side,body,'sage',
             lambda t,s=sign:(s*(.74+.32*t),-.025*t,3.35-1.26*t),
-            lambda t:.24+.045*smoothstep(0,.22,t)-.025*t,
-            lambda t:.27+.07*smoothstep(0,.22,t)-.035*t,1.26,'Upper sleeve '+side,'Lower sleeve '+side)
+            lambda t:.245+.065*math.sin(math.pi*t)-.035*t,
+            lambda t:.275+.065*math.sin(math.pi*t)-.03*t,1.26,'Upper sleeve '+side,'Lower sleeve '+side)
         skin_cloth('RIG Sleeve '+side,sleeve,body,[
             ('Upper sleeve '+side,(sign*.74,0,3.38),(sign*.94,0,2.68),arm),
             ('Lower sleeve '+side,(sign*.94,0,2.68),(sign*1.06,-.04,1.91),forearm)])
@@ -423,12 +446,13 @@ def build():
         leg=empty('CTRL Leg '+side,(sign*.37,0,2.04),root)
         knee=empty('CTRL Knee '+side,(0,0,-.85),leg)
         trouser=garment('Trouser / continuous soft leg '+side,root,'trouser',
-            lambda t,s=sign:(s*(.37+.012*math.sin(math.pi*t)),0,2.10-1.65*t),
-            lambda t:.33+.015*math.sin(math.pi*t),lambda t:.37,1.65,'Thigh '+side,'Shin '+side)
+            lambda t,s=sign:(s*(.37+.016*math.sin(math.pi*t)),.025*math.sin(math.pi*t),2.14-1.69*t),
+            lambda t:.31+.045*(1-t)+.025*math.sin(math.pi*t),
+            lambda t:.32+.08*(1-t)+.025*math.sin(math.pi*t),1.69,'Thigh '+side,'Shin '+side)
         skin_cloth('RIG Trouser '+side,trouser,root,[
             ('Thigh '+side,(sign*.37,0,2.04),(sign*.37,0,1.19),leg),
             ('Shin '+side,(sign*.37,0,1.19),(sign*.37,0,.34),knee)])
-        rolled_hem('Trouser / rolled hem '+side,(0,0,-.72),(1.15,1.29,1),'cuff',knee)
+        rolled_hem('Trouser / rolled hem '+side,(0,0,-.72),(1.08,1.15,.73),'cuff',knee)
         foot=empty('CTRL Foot '+side,(0,0,-.85),knee)
         box('Sneaker sole '+side,(0,-.16,-.18),(.75,1.10,.13),.06,'sole',foot)
         oval('Sneaker upper '+side,(0,-.12,-.05),(.35,.53,.19),'shoe',foot)
@@ -495,6 +519,7 @@ def pose(rig,clip,index):
     envelope=smoothstep(0,.18,phase)*(1-smoothstep(.82,1,phase))
     root.location=(0,0,0)
     root.rotation_euler=(0,0,0)
+    body.location=(0,0,0)
     body.rotation_euler=(0,0,0)
     head.rotation_euler=(0,0,0)
     head.location=(0,0,3.75)
@@ -514,19 +539,26 @@ def pose(rig,clip,index):
     if clip=='walk':
         # Side-facing stroll on a horizontal trail. Solve two-bone legs to
         # planted stance / lifted swing targets rather than swinging rigid legs.
-        root.rotation_euler.z=math.pi/2
-        root.location.z=-.06+.010*math.cos(t*2)
-        body.rotation_euler.x=.035
-        body.rotation_euler.z=.018*math.sin(t)
-        head.rotation_euler.x=-.018
+        root.rotation_euler.z=math.radians(78)
+        root.location.z=-.060-.027*math.cos(2*t-.55)
+        body.location.x=.045*math.sin(t-.4)
+        body.rotation_euler.x=.044+.017*math.sin(2*t-.12)
+        body.rotation_euler.y=.036*math.sin(t-.32)
+        body.rotation_euler.z=.065*math.sin(t-.22)
+        head.rotation_euler.x=-.035-.02*math.sin(2*t-.47)
+        head.rotation_euler.z=-.15-.042*math.sin(t-.45)
         for n,leg in enumerate(legs):
             p=(phase+n*.5)%1
             if p<.62:
-                q=p/.62;dy=-.40+.80*q;lift=0
-                roll=-.10*max(0,1-q/.18)+.20*smoothstep(.80,1,q)
+                q=p/.62
+                dy=-.45+.90*q
+                lift=0
+                roll=-.14*(1-smoothstep(0,.23,q))+.24*smoothstep(.70,1,q)
             else:
-                q=(p-.62)/.38;dy=.40-.80*smoothstep(0,1,q)
-                lift=.23*math.sin(math.pi*q)**1.35;roll=-.06*math.sin(math.pi*q)
+                q=(p-.62)/.38
+                dy=.45-.90*smoothstep(0,1,q)+.55*q*(1-q)*(1-2*q)
+                lift=.23*math.sin(math.pi*q)**1.5
+                roll=.24*(1-smoothstep(0,.55,q))-.14*smoothstep(.55,1,q)
             contact=.70*max(0,math.sin(roll))+.38*max(0,-math.sin(roll))
             dz=.34+lift+contact-(2.04+root.location.z)
             distance=min(1.699,math.hypot(dy,dz))
@@ -536,8 +568,10 @@ def pose(rig,clip,index):
             knee=bpy.data.objects['CTRL Knee '+('L' if n==0 else 'R')]
             knee.rotation_euler.x=2*bend
             bpy.data.objects['CTRL Foot '+('L' if n==0 else 'R')].rotation_euler.x=-(base+bend)+roll
-            arms[n].rotation_euler.x=-.32*math.sin(t+n*math.pi)
-            forearms[n].rotation_euler.x=-.20+.08*math.sin(t+n*math.pi)
+            swing=math.cos(t+n*math.pi-.28)
+            arms[n].rotation_euler.x=.28*swing-.07
+            arms[n].rotation_euler.y=(1 if n==0 else -1)*(.035+.018*swing)
+            forearms[n].rotation_euler.x=-.23+.12*math.cos(t+n*math.pi-.62)
     if clip in ('wave','point','ready','reassure'):
         arms[1].rotation_euler.y=-1.8*envelope if clip=='wave' else -.95*envelope
         arms[1].rotation_euler.x=-.25*envelope

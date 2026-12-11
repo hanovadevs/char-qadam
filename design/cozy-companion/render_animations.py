@@ -12,6 +12,8 @@ OUT=Path(__file__).resolve().parent
 CLIPS=['rest','walk','wave','point','cheer','ready','wait','reassure','idle','wiggle','love','gift','peek']
 args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
 review='review' in args
+contact='contact' in args
+fast='eevee' in args
 selected=[x for x in args if x in CLIPS] or CLIPS
 bpy.ops.wm.open_mainfile(filepath=str(OUT/'stepsy-cozy-companion.blend'))
 scene=bpy.context.scene
@@ -20,10 +22,17 @@ scene.cycles.samples=12
 scene.render.use_persistent_data=True
 scene.render.threads_mode='FIXED'
 scene.render.threads=6
+if fast:
+    scene.render.engine='BLENDER_EEVEE'
+    scene.eevee.taa_render_samples=12
+    if not (review or contact):
+        scene.render.resolution_x=scene.render.resolution_y=192
 for clip in selected:
-    directory=OUT/('review' if review else 'renders')/clip
+    directory=OUT/('review' if review or contact else 'renders')/clip
     directory.mkdir(parents=True,exist_ok=True)
-    indices=[FRAMES//2] if review else ([0] if clip=='rest' else range(FRAMES))
+    indices=range(0, FRAMES, 10) if contact else (
+        [FRAMES//2] if review else ([0] if clip=='rest' else range(FRAMES))
+    )
     for index in indices:
         scene.frame_set(CLIPS.index(clip)*FRAMES+1+index)
         scene.render.filepath=str(directory/f'{index:02}.png')

@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "authoring": "Blender 5.2.1 continuous skinned cloth",
   "character": "Cozy walking companion",
   "runtimeFrameSize": [
@@ -7,8 +7,8 @@
     192
   ],
   "masterFrameSize": [
-    384,
-    384
+    192,
+    192
   ],
   "columns": 6,
   "rows": 10,
@@ -17,8 +17,8 @@
     0
   ],
   "footAnchor": [
-    192,
-    350
+    96,
+    175
   ],
   "clips": {
     "rest": {
@@ -28,46 +28,46 @@
       "columns": 6,
       "atlas": null,
       "canvas": [
-        384,
-        384
+        192,
+        192
       ],
       "bounds": [
-        123,
-        35,
-        260,
-        356
+        60,
+        17,
+        131,
+        179
       ],
       "anchor": [
-        192,
-        350
+        96,
+        175
       ],
       "fallback": "assets/companion/static/rest.png",
       "decodedBytes": 147456,
-      "sha256": "eeb633649fe720966b0aac2f13d3961badd006766b0ad782bca0e2eeb2067f5f"
+      "sha256": "d24b8f4a7df1e27035d22d66a3b6139fd21f4ad1eb32a1958b2c9c2d2cbf8b68"
     },
     "walk": {
       "frames": 60,
-      "fps": 50,
+      "fps": 40,
       "loop": true,
       "columns": 6,
       "atlas": "assets/companion/animations/walk.png",
       "canvas": [
-        384,
-        384
+        192,
+        192
       ],
       "bounds": [
-        131,
-        38,
-        258,
-        355
+        66,
+        19,
+        132,
+        178
       ],
       "anchor": [
-        192,
-        350
+        96,
+        175
       ],
       "fallback": "assets/companion/static/rest.png",
       "decodedBytes": 8847360,
-      "sha256": "38034ae681d6808736227cd74b22fa0692e9ebb594b39e5c3ecb096bf2c3da8c"
+      "sha256": "c7c00f37f5b6da6cc2873bb12509fc6cff998c86870b1469e1f0d975d192fa5a"
     },
     "wave": {
       "frames": 60,
@@ -76,22 +76,22 @@
       "columns": 6,
       "atlas": "assets/companion/animations/wave.png",
       "canvas": [
-        384,
-        384
+        192,
+        192
       ],
       "bounds": [
-        123,
-        35,
-        280,
-        356
+        60,
+        17,
+        141,
+        179
       ],
       "anchor": [
-        192,
-        350
+        96,
+        175
       ],
       "fallback": "assets/companion/static/rest.png",
       "decodedBytes": 8847360,
-      "sha256": "835a3e806c47a97a4e7f2c27b1fcebec76f98e3cc7d8dd1a79d05ad47e1f350a"
+      "sha256": "441bf0ec940749af8dd852271b26ce11ad05c0ca5566832a71ea5e01205acdcc"
     },
     "point": {
       "frames": 60,
@@ -100,22 +100,22 @@
       "columns": 6,
       "atlas": "assets/companion/animations/point.png",
       "canvas": [
-        384,
-        384
+        192,
+        192
       ],
       "bounds": [
-        123,
-        35,
-        302,
-        356
+        60,
+        17,
+        152,
+        179
       ],
       "anchor": [
-        192,
-        350
+        96,
+        175
       ],
       "fallback": "assets/companion/static/rest.png",
       "decodedBytes": 8847360,
-      "sha256": "991f03d46b4c881925a7a20c38e3e3f64720bf1cf3e944e185d09a8cf7c58922"
+      "sha256": "bb38ddd6469de32bf7115d8eefdcf3b4ade9758070c4e471c9762b6d1567a9be"
     },
     "cheer": {
       "frames": 60,
@@ -124,22 +124,22 @@
       "columns": 6,
       "atlas": "assets/companion/animations/cheer.png",
       "canvas": [
-        384,
-        384
+        192,
+        192
       ],
       "bounds": [
-        81,
-        24,
-        303,
-        345
+        39,
+        11,
+        152,
+        173
       ],
       "anchor": [
-        192,
-        350
+        96,
+        175
       ],
       "fallback": "assets/companion/static/rest.png",
       "decodedBytes": 8847360,
-      "sha256": "9c4fcdb5936b26b2eb9d62616253d2430a2ef7bbdb2cf1e4aab92eef273ccee4"
+      "sha256": "83762eab27c56099774e36ea0c74c4cab8ffbc0ecd84601cde20a5836c667958"
     },
     "ready": {
       "frames": 60,
@@ -148,22 +148,22 @@
       "columns": 6,
       "atlas": "assets/companion/animations/ready.png",
       "canvas": [
-        384,
-        384
+        192,
+        192
       ],
       "bounds": [
-        123,
-        35,
-        302,
-        356
+        60,
+        17,
+        152,
+        179
       ],
       "anchor": [
-        192,
-        350
+        96,
+        175
       ],
       "fallback": "assets/companion/static/rest.png",
       "decodedBytes": 8847360,
-      "sha256": "991f03d46b4c881925a7a20c38e3e3f64720bf1cf3e944e185d09a8cf7c58922"
+      "sha256": "68b8e6f1bf21a479f7bcae93fb8325fab1648e57527b57c2da9f9db9dc59f3fe"
     },
     "wait": {
       "frames": 60,
@@ -172,22 +172,22 @@
       "columns": 6,
       "atlas": "assets/companion/animations/wait.png",
       "canvas": [
-        384,
-        384
+        192,
+        192
       ],
       "bounds": [
-        123,
-        35,
-        260,
-        356
+        60,
+        17,
+        131,
+        179
       ],
       "anchor": [
-        192,
-        350
+        96,
+        175
       ],
       "fallback": "assets/companion/static/rest.png",
       "decodedBytes": 8847360,
-      "sha256": "bf33eb75be42940dd62c798bc86f5404fead7c1c3c788bc32d091df10fabc5e3"
+      "sha256": "69f98a2f269dc35f15f376a4e56be7648f153ddf1223261d828a4651e0b546ec"
     },
     "reassure": {
       "frames": 60,
@@ -196,22 +196,22 @@
       "columns": 6,
       "atlas": "assets/companion/animations/reassure.png",
       "canvas": [
-        384,
-        384
+        192,
+        192
       ],
       "bounds": [
-        123,
-        35,
-        302,
-        356
+        60,
+        17,
+        152,
+        179
       ],
       "anchor": [
-        192,
-        350
+        96,
+        175
       ],
       "fallback": "assets/companion/static/rest.png",
       "decodedBytes": 8847360,
-      "sha256": "991f03d46b4c881925a7a20c38e3e3f64720bf1cf3e944e185d09a8cf7c58922"
+      "sha256": "8799296c9c57d29d7ef52c1d3ba9a337cf74852112ef7c1709ff17c5476d7dcd"
     },
     "idle": {
       "frames": 60,
@@ -220,22 +220,22 @@
       "columns": 6,
       "atlas": "assets/companion/animations/idle.png",
       "canvas": [
-        384,
-        384
+        192,
+        192
       ],
       "bounds": [
-        123,
-        35,
-        260,
-        356
+        60,
+        17,
+        131,
+        179
       ],
       "anchor": [
-        192,
-        350
+        96,
+        175
       ],
       "fallback": "assets/companion/static/rest.png",
       "decodedBytes": 8847360,
-      "sha256": "bf33eb75be42940dd62c798bc86f5404fead7c1c3c788bc32d091df10fabc5e3"
+      "sha256": "79752e991368137d128674a3b1fbdd3e46e033420f519185b148e76f6f57d6ae"
     },
     "wiggle": {
       "frames": 60,
@@ -244,22 +244,22 @@
       "columns": 6,
       "atlas": "assets/companion/animations/wiggle.png",
       "canvas": [
-        384,
-        384
+        192,
+        192
       ],
       "bounds": [
-        81,
-        24,
-        303,
-        345
+        39,
+        11,
+        152,
+        173
       ],
       "anchor": [
-        192,
-        350
+        96,
+        175
       ],
       "fallback": "assets/companion/static/rest.png",
       "decodedBytes": 8847360,
-      "sha256": "9c4fcdb5936b26b2eb9d62616253d2430a2ef7bbdb2cf1e4aab92eef273ccee4"
+      "sha256": "fa04887d5d0b3d6f9fa1d916497e192e76bf2b82e31555f817c2171b5040e3d7"
     },
     "love": {
       "frames": 60,
@@ -268,22 +268,22 @@
       "columns": 6,
       "atlas": "assets/companion/animations/love.png",
       "canvas": [
-        384,
-        384
+        192,
+        192
       ],
       "bounds": [
-        95,
-        29,
-        288,
-        356
+        47,
+        14,
+        145,
+        179
       ],
       "anchor": [
-        192,
-        350
+        96,
+        175
       ],
       "fallback": "assets/companion/static/rest.png",
       "decodedBytes": 8847360,
-      "sha256": "c78a50d467abcf635885fd76cd1553e2bb4c7755dc9645cd52c83ee64b5e6044"
+      "sha256": "093ac55e7871f91aaa054e657b777670037a24d6d20c2d9a19edeba19ef34822"
     },
     "gift": {
       "frames": 60,
@@ -292,22 +292,22 @@
       "columns": 6,
       "atlas": "assets/companion/animations/gift.png",
       "canvas": [
-        384,
-        384
+        192,
+        192
       ],
       "bounds": [
-        109,
-        35,
-        260,
-        356
+        54,
+        17,
+        131,
+        179
       ],
       "anchor": [
-        192,
-        350
+        96,
+        175
       ],
       "fallback": "assets/companion/static/rest.png",
       "decodedBytes": 8847360,
-      "sha256": "3e3c0930953e1cede6b4216b70c3f02c649d0a1b044a6c0a93d669397de1217a"
+      "sha256": "8bcc365efe9107c1178a52efa3e8818765594f56a760f1cd2b91ca034cac1b33"
     },
     "peek": {
       "frames": 60,
@@ -316,22 +316,22 @@
       "columns": 6,
       "atlas": "assets/companion/animations/peek.png",
       "canvas": [
-        384,
-        384
+        192,
+        192
       ],
       "bounds": [
-        118,
-        35,
-        264,
-        356
+        58,
+        17,
+        133,
+        179
       ],
       "anchor": [
-        192,
-        350
+        96,
+        175
       ],
       "fallback": "assets/companion/static/rest.png",
       "decodedBytes": 8847360,
-      "sha256": "e4cefa791dd2646d30a5aefa71a897dca30dd3d102ace477988fd3f8e2f6cfcd"
+      "sha256": "d995b99d213884376e7f8ae84845b560d1026971ed719ae70b3c6d6c4cf1fea2"
     }
   }
 }

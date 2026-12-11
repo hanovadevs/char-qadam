@@ -22,14 +22,17 @@ def pack():
         for path in paths:
             with Image.open(path) as image:
                 frame=image.convert('RGBA')
-            assert frame.size==(384,384),(clip,'wrong dimensions')
+            assert frame.size in ((FRAME,FRAME),(384,384)),(clip,'wrong dimensions')
             bounds=frame.getchannel('A').getbbox()
-            assert bounds and min(bounds[:2])>2 and max(bounds[2:])<382,(clip,path,'clipped',bounds)
+            assert bounds and min(bounds[:2])>2 and max(bounds[2:])<frame.width-2,(clip,path,'clipped',bounds)
             frames[clip].append(frame)
-    manifest=dict(version=3,authoring='Blender 5.2.1 continuous skinned cloth',
+    master_size=frames['walk'][0].width
+    assert all(frame.width == master_size for clip in frames.values() for frame in clip)
+    master_anchor=[master_size//2,round(350*master_size/384)]
+    manifest=dict(version=4,authoring='Blender 5.2.1 continuous skinned cloth',
                   character='Cozy walking companion',runtimeFrameSize=[FRAME,FRAME],
-                  masterFrameSize=[384,384],columns=6,rows=10,cropOffset=[0,0],
-                  footAnchor=[192,350],clips={})
+                  masterFrameSize=[master_size,master_size],columns=6,rows=10,cropOffset=[0,0],
+                  footAnchor=master_anchor,clips={})
     sheet=Image.new('RGB',(1000,5*290),'#FFF4E4')
     draw=ImageDraw.Draw(sheet)
     total=0
@@ -46,14 +49,28 @@ def pack():
         preview=pose.resize((270,270),Image.Resampling.LANCZOS)
         sheet.paste(preview,((i%3)*333+30,(i//3)*290),preview)
         draw.text(((i%3)*333+135,(i//3)*290+270),clip,fill='#3F352C')
-        manifest['clips'][clip]=dict(frames=len(frames[clip]),fps=50 if clip=='walk' else 24,loop=clip=='walk',
+        manifest['clips'][clip]=dict(frames=len(frames[clip]),fps=40 if clip=='walk' else 24,loop=clip=='walk',
             columns=6,atlas=None if clip=='rest' else f'assets/companion/animations/{clip}.png',
-            canvas=[384,384],bounds=list(pose.getchannel('A').getbbox()),anchor=[192,350],
+            canvas=[master_size,master_size],bounds=list(pose.getchannel('A').getbbox()),anchor=master_anchor,
             fallback='assets/companion/static/rest.png',
             decodedBytes=FRAME*FRAME*4*(1 if clip=='rest' else FRAMES),
             sha256=hashlib.sha256(path.read_bytes()).hexdigest())
     (ASSETS/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8')
     sheet.save(SOURCE/'contact-sheet.png')
+    walk = [Image.alpha_composite(Image.new('RGBA', (FRAME, FRAME), '#FEF8EC'),
+            f.resize((FRAME, FRAME), Image.Resampling.LANCZOS)).convert('RGB')
+            for f in frames['walk']]
+    walk[0].save(SOURCE/'walk-preview.gif', save_all=True, append_images=walk[1:],
+                 duration=[20,30]*30, loop=0)
+    wave = [Image.alpha_composite(Image.new('RGBA', (FRAME, FRAME), '#FEF8EC'),
+            f.resize((FRAME, FRAME), Image.Resampling.LANCZOS)).convert('RGB')
+            for f in frames['wave']]
+    wave[0].save(SOURCE/'reaction-preview.gif', save_all=True, append_images=wave[1:],
+                 duration=[40,40,40,40,40,50]*10, loop=0)
+    walk_sheet = Image.new('RGB', (FRAME*6, FRAME), '#FEF8EC')
+    for n,index in enumerate(range(0,60,10)):
+        walk_sheet.paste(walk[index], (n*FRAME, 0))
+    walk_sheet.save(SOURCE/'walk-contact-sheet.png')
     print(f'Runtime PNG bytes: {total}; max decoded atlas: {FRAME*FRAME*FRAMES*4}')
 
 

@@ -17,14 +17,16 @@ Run from the repository root with Blender on PATH:
 ```powershell
 blender --background --factory-startup --python design/cozy-companion/build_character.py
 blender --background --factory-startup --python design/cozy-companion/render_portraits.py
-blender --background --factory-startup --python design/cozy-companion/render_animations.py
+blender --background --factory-startup --python design/cozy-companion/render_welcome.py
+blender --background --factory-startup --python design/cozy-companion/render_animations.py -- eevee
 python design/cozy-companion/pack_assets.py
 ```
 
-The packer needs Pillow. The backend development virtual environment already includes it on the authoring computer. Use a separate art virtual environment elsewhere if preferred. Render outputs and `.blend1` backups are ignored; the scripts, compressed `.blend`, rest render, contact sheet and app assets are versioned. Scripts create or open only this companion’s scene. To review a few midpoint poses before a full render:
+The packer needs Pillow. Render frames and `.blend1` backups are ignored. The scripts, compressed `.blend`, previews and app assets are versioned. Remove old source frames from the render directory before mixing render modes. To review a few midpoint poses or six walking frames before a full render:
 
 ```powershell
 blender --background --factory-startup --python design/cozy-companion/render_animations.py -- review walk wave cheer gift peek
+blender --background --factory-startup --python design/cozy-companion/render_animations.py -- contact walk
 ```
 
 ## Runtime
@@ -37,11 +39,11 @@ Live sensor deltas still drive walking, independently of server sync. Walking co
 
 Sleeves and trousers are continuous connected meshes with armature skinning through elbows and knees. They replace the original stacked primitive sections. Jacket fronts use curved fabric surfaces, rolled hems and subtle animated fold shape keys. The independent foot controls counter-rotate the shoes during a stride; the walk solver alternates a planted stance with a lifted swing. The character faces along the horizontal foreground trail rather than facing the viewer during the walk.
 
-Reactions play 60 frames over **2.5 seconds** (24 frames/second), with eased entry/exit and a held central pose. Walking plays 60 frames over **1.2 seconds** (50 frames/second), repeats only while live movement is recent, and still rests after three seconds without a new step. The Blender authoring timeline is 24 FPS; the exported manifest records the faster walk playback rate. Static portraits now use the same softened model.
+The revised body has rounder shoulders, room through the sleeves and hips, and more drape at the cuffs and jacket hem. The jacket, trousers and backpack use matte procedural cloth grain. The walk adds a heel-to-toe roll, opposing arm swing, a gentle shift in weight and a slightly turned head to keep the face visible from the trail.
 
-Run `blender --background --factory-startup --python design/cozy-companion/check_gait.py` to check all 60 walk samples. The check verifies four connected skinned garments and 76 stance samples whose conservative sole bounds stay between 0.0948 and 0.0979 in scene units. These are authoring invariants, not phone FPS measurements or medical gait measurements. [Walking preview](walk-preview.gif), [longer wave reaction](reaction-preview.gif) and [six-pose contact sheet](walk-contact-sheet.png) show the revised stride.
+Reactions play 60 frames over **2.5 seconds** (24 frames/second). Walking plays 60 frames over **1.5 seconds** (40 frames/second), repeats while movement is recent, and rests after three seconds without a new step. All 12 reaction and walk atlases retain their 192 px runtime frame size.
 
-The additional atlas memory pays for denser, longer motion. It remains lazy and releases on hiding/replacement. The revised APK was installed without clearing data; the owner accepted the refined model and live walking on the Redmi. Automated playback-log collection timed out, so measured device frame timings remain unavailable.
+Run `blender --background --factory-startup --python design/cozy-companion/check_gait.py` to check all 60 walk frames. It checks four connected skinned garments and 76 stance samples. The conservative sole bounds for this revision stayed between 0.0948 and 0.0996 in scene units. [Walking preview](walk-preview.gif), [wave reaction](reaction-preview.gif) and [six-pose contact sheet](walk-contact-sheet.png) show the result.
 
 ## Artwork generation
 

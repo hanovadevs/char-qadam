@@ -142,7 +142,7 @@ class _CompanionState extends ConsumerState<Companion>
         SchedulerBinding.instance.addTimingsCallback(_record);
       }
       if (widget.repeat) {
-        _controller.repeat(period: const Duration(milliseconds: 1200));
+        _controller.repeat(period: const Duration(milliseconds: 1500));
       } else {
         _controller.forward(from: 0);
       }
