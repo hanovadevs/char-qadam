@@ -182,10 +182,10 @@ class PreviewWalletRepository implements WalletRepository {
 }
 
 class PreviewAuth extends StateNotifier<AuthState> implements AuthNotifier {
-  PreviewAuth()
+  PreviewAuth({AuthStatus status = AuthStatus.authenticated})
     : super(
         AuthState(
-          status: AuthStatus.authenticated,
+          status: status,
           googleName: 'Ayesha',
           user: UserModel(
             id: 'preview-user',
@@ -197,6 +197,9 @@ class PreviewAuth extends StateNotifier<AuthState> implements AuthNotifier {
           ),
         ),
       );
+  void updateStatus(AuthStatus status) =>
+      state = state.copyWith(status: status);
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -228,6 +231,7 @@ Future<ProviderContainer> mountPreview(
   double height = 980,
   double textScale = 1,
   PreviewRewards? rewards,
+  PreviewAuth? auth,
   bool used = false,
   bool disableAnimations = true,
   String? initialPath,
@@ -241,7 +245,7 @@ Future<ProviderContainer> mountPreview(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        authStateProvider.overrideWith((ref) => PreviewAuth()),
+        authStateProvider.overrideWith((ref) => auth ?? PreviewAuth()),
         onboardingCompleteProvider.overrideWith((ref) async => true),
         activityProvider.overrideWith(
           (ref) => PreviewActivity(snapshot: activity),
@@ -331,6 +335,67 @@ void main() {
       'stepsy.guided-tour.v1.preview-user': '{"status":"completed","index":0}',
     }),
   );
+  testWidgets(
+    'Android reward links open the Rewards tab on cold and warm starts',
+    (tester) async {
+      const link = 'stepsy://app/open/rewards';
+      final dispatcher = tester.binding.platformDispatcher;
+      dispatcher.defaultRouteNameTestValue = link;
+      addTearDown(dispatcher.clearDefaultRouteNameTestValue);
+      final container = await mountPreview(tester);
+      expect(
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        2,
+      );
+      final router = container.read(routerProvider);
+      router.go('/points');
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        1,
+      );
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        SystemChannels.navigation.name,
+        const JSONMethodCodec().encodeMethodCall(
+          const MethodCall('pushRouteInformation', {'location': link}),
+        ),
+        (_) {},
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        2,
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets('reward links resume after sign-in', (tester) async {
+    final auth = PreviewAuth(status: AuthStatus.unauthenticated);
+    final container = await mountPreview(tester, auth: auth);
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      SystemChannels.navigation.name,
+      const JSONMethodCodec().encodeMethodCall(
+        const MethodCall('pushRouteInformation', {
+          'location': 'stepsy://app/open/rewards',
+        }),
+      ),
+      (_) {},
+    );
+    await tester.pumpAndSettle();
+    expect(
+      container.read(routerProvider).routeInformationProvider.value.uri.path,
+      '/login',
+    );
+    auth.updateStatus(AuthStatus.authenticated);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      2,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets(
     'Home checks native tracking recovery before controls scroll into view',
     (tester) async {

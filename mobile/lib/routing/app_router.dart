@@ -39,12 +39,15 @@ final onboardingCompleteProvider = FutureProvider<bool>((ref) async {
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = _RiverpodRefreshListenable(ref);
   ref.onDispose(refresh.dispose);
+  var openRewardsAfterSetup = false;
   final router = GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: '/splash',
     refreshListenable: refresh,
     redirect: (context, state) {
       if (state.matchedLocation == '/privacy') return null;
+      final isRewardsLink = state.matchedLocation == '/open/rewards';
+      if (isRewardsLink) openRewardsAfterSetup = true;
       final authState = ref.read(authStateProvider);
       final onboardingAsync = ref.read(onboardingCompleteProvider);
       final onboardingComplete = onboardingAsync.valueOrNull ?? false;
@@ -81,6 +84,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (status == AuthStatus.authenticated) {
         // If the authenticated user is a Merchant, route directly to /merchant-pos!
         if (authState.user?.isMerchant == true) {
+          openRewardsAfterSetup = false;
           if (!{
             '/merchant-pos',
             '/merchant-ledgers',
@@ -102,16 +106,20 @@ final routerProvider = Provider<GoRouter>((ref) {
           return '/steps';
         }
 
-        if (isSplash || isAuthRoute) {
-          // Check if onboarding needs to be shown
+        if (isSplash || isAuthRoute || isRewardsLink) {
           if (!onboardingComplete) {
             return '/onboarding';
           }
-          return '/steps';
         }
-        // If on onboarding and already completed, redirect to steps
-        if (isOnboarding && onboardingComplete) {
-          return '/steps';
+        if (onboardingComplete &&
+            (isSplash ||
+                isAuthRoute ||
+                isRewardsLink ||
+                isOnboarding ||
+                (openRewardsAfterSetup && state.matchedLocation == '/steps'))) {
+          final destination = openRewardsAfterSetup ? '/rewards' : '/steps';
+          openRewardsAfterSetup = false;
+          return destination;
         }
         return null;
       }
@@ -119,6 +127,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
+      GoRoute(path: '/open/rewards', redirect: (_, _) => '/rewards'),
       GoRoute(
         path: '/support',
         parentNavigatorKey: _rootNavigatorKey,
