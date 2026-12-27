@@ -14,6 +14,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument('--api', default='https://api.stepsyapp.com')
 p.add_argument('--bundle', type=pathlib.Path)
+p.add_argument('--readelf', default='readelf', help='Path to GNU or LLVM readelf')
 args = p.parse_args()
 failures = []
 
@@ -56,11 +57,13 @@ if args.bundle:
                 failures.append('AAB has no signing metadata')
             with tempfile.TemporaryDirectory(prefix='stepsy-aab-') as tmp:
                 for name in z.namelist():
-                    if '/lib/' not in name or not name.endswith('.so'):
+                    if not name.endswith('.so') or not any(
+                        f'/lib/{abi}/' in name for abi in ('arm64-v8a', 'x86_64')
+                    ):
                         continue
                     f = pathlib.Path(tmp) / 'library.so'
                     f.write_bytes(z.read(name))
-                    headers = subprocess.run(['readelf', '-lW', str(f)], capture_output=True, text=True, check=True).stdout
+                    headers = subprocess.run([args.readelf, '-lW', str(f)], capture_output=True, text=True, check=True).stdout
                     alignments = [int(line.split()[-1], 16) for line in headers.splitlines() if line.strip().startswith('LOAD ')]
                     if not alignments or min(alignments) < 16384:
                         failures.append('16 KB ELF alignment: ' + name)
