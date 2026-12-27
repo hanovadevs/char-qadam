@@ -403,3 +403,35 @@ h1, h2, h3, h4, h5, h6 {
     grid-template-columns: 1fr;
   }
 }
+.audit-tools, .service-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.audit-tools label {
+  display: grid;
+  gap: 5px;
+  flex: 1 1 195px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.audit-tools .btn { align-self: end; }
+.audit-tools [role="status"] { width: 100%; font-size: 13px; color: var(--text-muted); }
+.service-status h2 { font-size: 15px; }
+.service-status p, .service-status-details { font-size: 13px; color: var(--text-muted); }
+.service-status-details { display: flex; flex: 1 1 230px; flex-wrap: wrap; align-items: center; gap: 12px; }
+.overview-chart-column {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}

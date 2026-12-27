@@ -2,6 +2,7 @@ import React from 'react';
 import { useAdminQuery } from '../hooks/use-admin-query';
 import StatCard from '../components/StatCard';
 import Badge from '../components/Badge';
+import ServiceStatus from '../components/ServiceStatus';
 import { Link } from 'react-router-dom';
 
 export default function Overview() {
@@ -10,6 +11,7 @@ export default function Overview() {
   const recentQuery = useAdminQuery('/admin/redemptions?limit=8', []);
   const { data: metrics, loading } = metricsQuery;
   const charts = chartsQuery.data;
+  const maxSteps = Math.max(1, ...(charts?.daily_steps ?? []).map(day => day.steps));
   const recentRedemptions = recentQuery.data;
   const error = metricsQuery.error || chartsQuery.error || recentQuery.error;
   const loadData = () => Promise.all([metricsQuery.refresh(), chartsQuery.refresh(), recentQuery.refresh()]);
@@ -17,11 +19,6 @@ export default function Overview() {
   const formatNumber = (num) => {
     if (num == null) return '—';
     return Number(num).toLocaleString();
-  };
-
-  const formatCurrency = (num) => {
-    if (num == null) return '—';
-    return `$${Number(num).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
 
   return (
@@ -38,6 +35,7 @@ export default function Overview() {
         </div>
 
         <div style={{ display: 'flex', gap: '10px' }}>
+          <button className="btn btn-secondary btn-sm" onClick={loadData} disabled={metricsQuery.isRefreshing || chartsQuery.isRefreshing || recentQuery.isRefreshing}>Refresh dashboard</button>
           <Link to="/stores" className="btn btn-secondary btn-sm">
             Manage Stores
           </Link>
@@ -65,6 +63,8 @@ export default function Overview() {
           {error}
         </div>
       )}
+
+      <ServiceStatus />
 
       {/* 6 Key Metric Cards */}
       <div
@@ -101,9 +101,9 @@ export default function Overview() {
           subtext="Completed POS redemptions"
         />
         <StatCard
-          label="Customer Savings"
-          value={loading ? '...' : formatCurrency(metrics?.total_customer_savings)}
-          subtext="Direct consumer value delivered"
+          label="Vouchers Issued"
+          value={loading ? '...' : formatNumber(metrics?.vouchers_issued)}
+          subtext="Total vouchers issued to customers"
         />
       </div>
 
@@ -126,18 +126,17 @@ export default function Overview() {
           <div style={{ height: '180px', display: 'flex', alignItems: 'flex-end', gap: '8px', padding: '10px 0', borderBottom: '1px solid var(--border-subtle)' }}>
             {charts?.daily_steps && charts.daily_steps.length > 0 ? (
               charts.daily_steps.map((d, i) => {
-                const maxSteps = Math.max(...charts.daily_steps.map((s) => s.steps), 1);
-                const heightPct = Math.max((d.steps / maxSteps) * 100, 6);
+                const heightPct = (d.steps / maxSteps) * 100;
                 return (
                   <div
                     key={d.date || i}
-                    style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}
+                    className="overview-chart-column"
                   >
                     <div
                       title={`${d.date}: ${formatNumber(d.steps)} steps`}
                       style={{
                         width: '100%',
-                        height: `${heightPct}%`,
+                        height: `calc((100% - 22px) * ${heightPct / 100})`,
                         backgroundColor: 'var(--brand-mint)',
                         borderRadius: '4px 4px 0 0',
                         transition: 'height var(--transition-fast)',
@@ -212,9 +211,6 @@ export default function Overview() {
                     </div>
                   </div>
 
-                  <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--brand-teal)', fontFamily: 'monospace' }}>
-                    {formatCurrency(p.value)}
-                  </span>
                 </div>
               ))
             ) : (
@@ -248,7 +244,6 @@ export default function Overview() {
               <th>Voucher Code</th>
               <th>Deal Title</th>
               <th>Store Partner</th>
-              <th>Discount Applied</th>
               <th>Redeemed Timestamp</th>
               <th>Status</th>
             </tr>
@@ -262,9 +257,6 @@ export default function Overview() {
                   </td>
                   <td style={{ fontWeight: '600' }}>{r.offer_title || 'Deal Reward'}</td>
                   <td style={{ color: 'var(--text-secondary)' }}>{r.partner_name || 'Partner Store'}</td>
-                  <td style={{ fontWeight: '700', color: 'var(--brand-teal)', fontFamily: 'monospace' }}>
-                    {formatCurrency(r.discount_value)}
-                  </td>
                   <td style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
                     {r.redeemed_at ? new Date(r.redeemed_at).toLocaleString() : 'Just now'}
                   </td>
@@ -275,7 +267,7 @@ export default function Overview() {
               ))
             ) : (
               <tr>
-                <td colSpan={6} style={{ textAlign: 'center', padding: '40px 0', color: 'var(--text-muted)' }}>
+                <td colSpan={5} style={{ textAlign: 'center', padding: '40px 0', color: 'var(--text-muted)' }}>
                   {recentQuery.loading ? 'Loading voucher redemptions...' : 'No voucher redemptions recorded yet.'}
                 </td>
               </tr>

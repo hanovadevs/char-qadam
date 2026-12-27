@@ -6,12 +6,14 @@ import TestRenderer, { act } from 'react-test-renderer';
 import { createServer } from 'vite';
 import react from '@vitejs/plugin-react';
 
-let server, api, ArchiveActions, StoreCoverEditor, Settings, Stores, Users;
+let server, api, ArchiveActions, Audit, ServiceStatus, StoreCoverEditor, Settings, Stores, Users;
 before(async () => {
   server = await createServer({ configFile: false, root: fileURLToPath(new URL('../', import.meta.url)),
     plugins: [react()], server: { middlewareMode: true, hmr: false }, appType: 'custom' });
   ({ api } = await server.ssrLoadModule('/src/services/api.js'));
   ({ default: ArchiveActions } = await server.ssrLoadModule('/src/components/ArchiveActions.jsx'));
+  ({ default: Audit } = await server.ssrLoadModule('/src/pages/Audit.jsx'));
+  ({ default: ServiceStatus } = await server.ssrLoadModule('/src/components/ServiceStatus.jsx'));
   ({ default: StoreCoverEditor } = await server.ssrLoadModule('/src/components/StoreCoverEditor.jsx'));
   ({ default: Settings } = await server.ssrLoadModule('/src/pages/Settings.jsx'));
   ({ default: Stores } = await server.ssrLoadModule('/src/pages/Stores.jsx'));
@@ -32,6 +34,36 @@ function fixture(t, component, props) {
 }
 const clickEvent = { stopPropagation() {} };
 const buttonText = (node) => node.children.filter((child) => typeof child === 'string').join('');
+
+test('audit combines text search and object type filters', async (t) => {
+  t.mock.method(api, 'request', async () => [
+    { id: '1', actor: 'admin', action: 'UPDATE', object_type: 'USER', object_id: 'walker' },
+    { id: '2', actor: 'admin', action: 'UPDATE', object_type: 'OFFER', object_id: 'offer' },
+    { id: '3', actor: 'admin', action: 'ARCHIVE', object_type: 'USER', object_id: 'second' },
+  ]);
+  const { view } = fixture(t, Audit);
+  await act(async () => {});
+  act(() => view.root.findByType('input').props.onChange({ target: { value: 'admin update' } }));
+  act(() => view.root.findByType('select').props.onChange({ target: { value: 'USER' } }));
+  assert.equal(view.root.findByProps({ role: 'status' }).children.join(''), '1 of 3 events');
+});
+
+test('service readiness reports a failed recheck when the API is unavailable', async (t) => {
+  let ready = true;
+  t.mock.method(api, 'request', async path => {
+    assert.equal(path, '/health/ready');
+    if (!ready) throw new Error('Temporarily unavailable');
+    return { status: 'ready', database: { status: 'connected', latency_ms: 15 } };
+  });
+  const { view } = fixture(t, ServiceStatus);
+  await act(async () => {});
+  const status = () => view.root.findByProps({ role: 'status' }).findAllByType('span').map(buttonText).join(' ');
+  assert.match(status(), /Operational/);
+  ready = false;
+  await act(async () => view.root.findByType('button').props.onClick());
+  assert.match(status(), /Temporarily unavailable/);
+  assert.doesNotMatch(status(), /Operational/);
+});
 
 test('user pages show 50 rows and reset navigation when status filters change', async (t) => {
   const paths = [];
