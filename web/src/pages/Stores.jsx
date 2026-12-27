@@ -45,6 +45,7 @@ export default function Stores() {
     status: 'ACTIVE',
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [registerError, setRegisterError] = useState('');
   const [createdPartner, setCreatedPartner] = useState(null);
   const [createdPassword, setCreatedPassword] = useState('');
   const [copiedKey, setCopiedKey] = useState(null);
@@ -74,11 +75,13 @@ export default function Stores() {
 
   const handleCreateStore = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!formData.name.trim() || !formData.email.trim() || (!formData.use_existing_account && !formData.password.trim())) {
-      alert('Please fill in Store Name, Merchant Email, and an Initial Password for a new account.');
+      setRegisterError('Enter the store name, merchant email and a password for a new account.');
       return;
     }
 
+    setRegisterError('');
     setIsSubmitting(true);
     try {
       const data = await api.createPartner({
@@ -93,12 +96,21 @@ export default function Stores() {
       });
       setCreatedPassword(formData.password);
       setCreatedPartner(data);
+      setFormData(current => ({ ...current, password: '' }));
       fetchStores();
     } catch (err) {
-      alert(err.message || 'Failed to create partner store.');
+      setRegisterError(err.message || 'Failed to create partner store.');
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const closeRegisterStore = () => {
+    if (isSubmitting) return;
+    setIsRegisterOpen(false);
+    setCreatedPassword('');
+    setCopiedKey(null);
+    setFormData(current => ({ ...current, password: '' }));
   };
 
   const openEditStore = (store, e) => {
@@ -272,6 +284,7 @@ export default function Stores() {
           onClick={() => {
             setCreatedPartner(null);
             setCreatedPassword('');
+            setRegisterError('');
             setFormData({ name: '', email: '', password: '', use_existing_account: false, category: '', location: '', google_maps_url: '', status: 'ACTIVE' });
             setIsRegisterOpen(true);
           }}
@@ -495,7 +508,7 @@ export default function Stores() {
       {/* Register Store Modal */}
       <Modal
         isOpen={isRegisterOpen}
-        onClose={() => setIsRegisterOpen(false)}
+        onClose={closeRegisterStore}
         title={createdPartner ? 'Store & Merchant Account Created' : 'Register New Partner Store'}
         subtitle={
           createdPartner
@@ -560,7 +573,7 @@ export default function Stores() {
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '8px' }}>
               <button
                 type="button"
-                onClick={() => setIsRegisterOpen(false)}
+                onClick={closeRegisterStore}
                 className="btn btn-primary"
               >
                 Done
@@ -612,6 +625,7 @@ export default function Stores() {
                 </label>
                 <input
                   type="password"
+                  autoComplete="new-password"
                   required
                   minLength={8}
                   className="input-control"
@@ -670,21 +684,21 @@ export default function Stores() {
               {formData.use_existing_account ? 'The existing account will be linked to this store as its merchant.' : 'A linked merchant user account will be created.'} The merchant can sign in through the Stepsy mobile app to open the POS Terminal.
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '16px' }}>
-              <button
-                type="button"
-                onClick={() => setIsRegisterOpen(false)}
-                className="btn btn-ghost"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="btn btn-primary"
-              >
-                {isSubmitting ? 'Creating...' : 'Register Store & Account'}
-              </button>
+            <div className="store-registration-actions">
+              {registerError && <p role="alert">{registerError}</p>}
+              <div>
+                <button
+                  type="button"
+                  onClick={closeRegisterStore}
+                  disabled={isSubmitting}
+                  className="btn btn-ghost"
+                >
+                  Cancel
+                </button>
+                <button type="submit" disabled={isSubmitting} className="btn btn-primary">
+                  {isSubmitting ? 'Creating...' : 'Register Store & Account'}
+                </button>
+              </div>
             </div>
           </form>
         )}

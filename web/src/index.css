@@ -367,6 +367,27 @@ h1, h2, h3, h4, h5, h6 {
   animation: modalScale 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.store-registration-actions {
+  position: sticky;
+  bottom: -28px;
+  margin: 0 -28px -28px;
+  padding: 12px 28px 20px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.store-registration-actions > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.store-registration-actions > p {
+  margin-bottom: 10px;
+  color: var(--status-danger);
+}
+
 @keyframes modalScale {
   from {
     opacity: 0;
