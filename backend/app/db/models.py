@@ -13,12 +13,14 @@ from __future__ import annotations
 import enum
 import uuid
 from decimal import Decimal
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 # pyrefly: ignore [missing-import]
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
+    Date,
     DateTime,
     Enum,
     ForeignKey,
@@ -117,6 +119,7 @@ class User(Base):
     )
     country: Mapped[str | None] = mapped_column(String(2), nullable=True)
     timezone: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    leaderboard_visible: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default='false')
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -126,6 +129,23 @@ class User(Base):
     ledger_entries: Mapped[list[PointsLedger]] = relationship(back_populates="user")
     vouchers: Mapped[list[Voucher]] = relationship(back_populates="user")
     partner: Mapped[Partner | None] = relationship(back_populates="merchants", foreign_keys=[partner_id])
+
+
+class FriendInvite(Base):
+    __tablename__ = 'friend_invites'
+
+    user_id: Mapped[str] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), primary_key=True)
+    code: Mapped[str] = mapped_column(String(32), nullable=False, unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class Friendship(Base):
+    __tablename__ = 'friendships'
+    __table_args__ = (CheckConstraint('first_id < second_id', name='ck_friendships_order'),)
+
+    first_id: Mapped[str] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), primary_key=True)
+    second_id: Mapped[str] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), primary_key=True, index=True)
+    challenge_start: Mapped[date] = mapped_column(Date, nullable=False)
 
 
 class Device(Base):

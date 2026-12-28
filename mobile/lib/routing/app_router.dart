@@ -7,6 +7,7 @@ import '../core/theme/app_theme.dart';
 import '../data/auth/auth_state_provider.dart';
 import '../features/activity/presentation/activity_screen.dart';
 import '../features/activity/presentation/progress_screen.dart';
+import '../features/activity/presentation/walk_log_screen.dart';
 import '../features/auth/presentation/forgot_password_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/welcome_screen.dart';
@@ -14,6 +15,7 @@ import '../features/auth/presentation/register_screen.dart';
 import '../features/auth/presentation/verify_email_screen.dart';
 import '../features/home/presentation/main_scaffold.dart';
 import '../features/leaderboard/presentation/leaderboard_screen.dart';
+import '../features/leaderboard/presentation/friends_screen.dart';
 import '../features/merchant/presentation/merchant_pos_screen.dart';
 import '../features/merchant/presentation/merchant_ledgers_screen.dart';
 import '../features/merchant/presentation/merchant_scanner_screen.dart';
@@ -172,6 +174,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/progress',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const ProgressScreen(),
+      ),
+      GoRoute(
+        path: '/friends',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, _) => const FriendsScreen(),
+      ),
+      GoRoute(
+        path: '/walks',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, _) => const WalkLogScreen(),
       ),
       GoRoute(
         path: '/notifications',

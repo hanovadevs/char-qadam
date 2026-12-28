@@ -9,6 +9,7 @@ class VoucherModel {
   final String offerTitle;
   final String offerDiscountType;
   final double offerDiscountValue;
+  final String? partnerName, partnerLocation;
 
   VoucherModel({
     required this.id,
@@ -21,6 +22,8 @@ class VoucherModel {
     required this.offerTitle,
     required this.offerDiscountType,
     required this.offerDiscountValue,
+    this.partnerName,
+    this.partnerLocation,
   });
 
   factory VoucherModel.fromJson(Map<String, dynamic> json) {
@@ -35,6 +38,8 @@ class VoucherModel {
       offerTitle: json['offer_title'] as String,
       offerDiscountType: json['offer_discount_type'] as String,
       offerDiscountValue: (json['offer_discount_value'] as num).toDouble(),
+      partnerName: json['partner_name'] as String?,
+      partnerLocation: json['partner_location'] as String?,
     );
   }
 }

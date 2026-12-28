@@ -18,12 +18,14 @@ class ProfileRepository {
     String? country,
     String? timezone,
     String? password,
+    bool? leaderboardVisible,
   }) async {
     try {
       final body = <String, dynamic>{};
       if (country != null) body['country'] = country;
       if (timezone != null) body['timezone'] = timezone;
       if (password != null) body['password'] = password;
+      if (leaderboardVisible != null) body['leaderboard_visible'] = leaderboardVisible;
 
       final response = await apiClient.patch('/users/me', data: body);
       return UserModel.fromJson(response.data as Map<String, dynamic>);

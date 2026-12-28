@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import Offer, User, Voucher, VoucherStatus
+from app.db.models import Offer, Partner, User, Voucher, VoucherStatus
 from app.db.postgres import get_session
 from app.deps import get_current_user
 from app.schemas.offers import VoucherOut
@@ -55,14 +55,16 @@ async def list_vouchers(
     """
     # Fetch all user vouchers (with their offer for display fields)
     result = await session.execute(
-        select(Voucher, Offer)
+        select(Voucher, Offer, Partner)
         .join(Offer, Voucher.offer_id == Offer.id)
+        .join(Partner, Offer.partner_id == Partner.id)
         .where(Voucher.user_id == current_user.id)
         .order_by(Voucher.issued_at.desc())
     )
     rows = result.all()
     vouchers = [row[0] for row in rows]
     offers_map = {row[0].id: row[1] for row in rows}
+    partners_map = {row[0].id: row[2] for row in rows}
 
     # Lazy expiry pass
     await _expire_stale(vouchers, session)
@@ -93,6 +95,8 @@ async def list_vouchers(
             offer_title=offers_map[v.id].title,
             offer_discount_type=offers_map[v.id].discount_type.value,
             offer_discount_value=float(offers_map[v.id].discount_value),
+            partner_name=partners_map[v.id].name,
+            partner_location=partners_map[v.id].location,
         )
         for v in filtered
     ]

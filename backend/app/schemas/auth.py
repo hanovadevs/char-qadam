@@ -82,6 +82,7 @@ class UserOut(BaseModel):
     partner_name: str | None = None
     country: str | None = None
     timezone: str | None = None
+    leaderboard_visible: bool = False
     created_at: datetime
     email_verified: bool = True
 

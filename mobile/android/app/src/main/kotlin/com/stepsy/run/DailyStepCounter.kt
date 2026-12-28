@@ -7,6 +7,7 @@ class DailyStepCounter(
     var lastRaw: Int? = null,
     var boot: Int = -1,
     var lastAt: Long = 0,
+    var walkingSteps: Long = 0,
 ) {
     /** Keep earned movement, but never credit the hardware delta while paused. */
     fun pause() {
@@ -24,13 +25,18 @@ class DailyStepCounter(
         if (!sameDay) steps = 0
         if (countMovement && previous != null && (sameDay || nearMidnight)) {
             val delta = if (rebooted || raw < previous) raw else raw - previous
-            steps += delta.coerceAtLeast(0)
+            addWalkingSteps(delta.coerceAtLeast(0))
         }
         date = day
         lastRaw = raw
         boot = bootCount
         lastAt = at
         return steps
+    }
+
+    fun addWalkingSteps(count: Int) {
+        steps += count
+        walkingSteps += count.toLong()
     }
 
     fun mergeHealth(total: Int, day: String, rawAtRead: Int? = null, bootAtRead: Int = boot) {

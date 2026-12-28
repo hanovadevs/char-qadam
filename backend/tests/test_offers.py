@@ -76,6 +76,7 @@ async def _create_offer(
     ends_at: datetime | None = None,
     starts_at: datetime | None = None,
     status: OfferStatus = OfferStatus.ACTIVE,
+    catalog_metadata: bool = False,
 ) -> str:
     """Insert a test offer directly via DB and return its id."""
     factory = get_session_factory()
@@ -89,6 +90,9 @@ async def _create_offer(
                 status=PartnerStatus.ACTIVE,
             )
             session.add(partner)
+        if catalog_metadata:
+            partner.category = 'Food and drink'
+            partner.location = 'Gulberg, Lahore'
 
         now = datetime.now(timezone.utc)
         offer = Offer(
@@ -131,13 +135,14 @@ async def _cleanup(email: str, *offer_ids: str) -> None:
 @pytest.mark.asyncio
 async def test_list_offers_returns_active(client: AsyncClient) -> None:
     email = _email()
-    offer_id = await _create_offer(points_cost=50)
+    offer_id = await _create_offer(points_cost=50, catalog_metadata=True)
     try:
         token = await _register(client, email)
         r = await client.get("/offers", headers=_auth(token))
         assert r.status_code == 200
-        ids = [o["id"] for o in r.json()]
-        assert offer_id in ids
+        offer = next(o for o in r.json() if o['id'] == offer_id)
+        assert offer['partner_category'] == 'Food and drink'
+        assert offer['partner_location'] == 'Gulberg, Lahore'
     finally:
         await _cleanup(email, offer_id)
 
@@ -305,7 +310,7 @@ async def test_redeem_unknown_offer(client: AsyncClient) -> None:
 async def test_wallet_active_voucher(client: AsyncClient) -> None:
     """Redeemed offer appears as active in the wallet."""
     email = _email()
-    offer_id = await _create_offer(points_cost=20)
+    offer_id = await _create_offer(points_cost=20, catalog_metadata=True)
     try:
         token = await _register(client, email)
         await _sync_steps(client, token, 5000)
@@ -316,8 +321,9 @@ async def test_wallet_active_voucher(client: AsyncClient) -> None:
 
         wallet = await client.get("/vouchers?status=active", headers=_auth(token))
         assert wallet.status_code == 200
-        ids = [v["id"] for v in wallet.json()]
-        assert voucher_id in ids
+        voucher = next(v for v in wallet.json() if v['id'] == voucher_id)
+        assert voucher['partner_name']
+        assert voucher['partner_location'] == 'Gulberg, Lahore'
     finally:
         await _cleanup(email, offer_id)
 

@@ -22,4 +22,5 @@ class PatchUserIn(PasswordInput):
     """
     country: str | None = Field(default=None, max_length=2, description="ISO 3166-1 alpha-2 country code.")
     timezone: str | None = Field(default=None, max_length=64, description="IANA timezone string, e.g. 'Asia/Karachi'.")
+    leaderboard_visible: bool | None = None
     password: str | None = Field(default=None, min_length=8, max_length=128, description="New password (min 8 chars). Stored as bcrypt hash.")

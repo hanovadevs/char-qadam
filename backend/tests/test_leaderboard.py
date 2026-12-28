@@ -55,10 +55,14 @@ async def _cleanup(emails: list[str]) -> None:
         await session.commit()
 
 
-async def _register_and_token(client: AsyncClient, email: str) -> str:
+async def _register_and_token(client: AsyncClient, email: str, *, visible: bool = True) -> str:
     resp = await register_verified(client, json={"email": email, "password": "password123"})
     assert resp.status_code == 200, resp.text
-    return resp.json()["access_token"]
+    token = resp.json()["access_token"]
+    if visible:
+        resp = await client.patch('/users/me', json={'leaderboard_visible': True}, headers=_auth(token))
+        assert resp.status_code == 200, resp.text
+    return token
 
 
 def _auth(token: str) -> dict:
@@ -141,3 +145,29 @@ async def test_leaderboard_scopes(client: AsyncClient) -> None:
             assert resp.json()["scope"] == scope
     finally:
         await _cleanup([email])
+
+
+@pytest.mark.asyncio
+async def test_leaderboard_visibility_is_private_until_enabled(client: AsyncClient) -> None:
+    walker, viewer = _email(), _email()
+    try:
+        walker_headers = _auth(await _register_and_token(client, walker, visible=False))
+        viewer_headers = _auth(await _register_and_token(client, viewer))
+        me = (await client.get('/auth/me', headers=walker_headers)).json()
+        assert me['leaderboard_visible'] is False
+
+        async def visible_to_viewer() -> bool:
+            response = await client.get('/leaderboard?scope=all_time&limit=100', headers=viewer_headers)
+            assert response.status_code == 200, response.text
+            return any(row['user_id'] == me['id'] for row in response.json()['rankings'])
+
+        assert not await visible_to_viewer()
+        for visible in (True, False):
+            response = await client.patch('/users/me', json={'leaderboard_visible': visible}, headers=walker_headers)
+            assert response.status_code == 200, response.text
+            assert response.json()['leaderboard_visible'] is visible
+            assert await visible_to_viewer() is visible
+            own = (await client.get('/leaderboard', headers=walker_headers)).json()
+            assert (own['user_ranking'] is not None) is visible
+    finally:
+        await _cleanup([walker, viewer])

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/stepsy_ui.dart';
@@ -132,6 +133,14 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
             const Text(
               'A bigger picture of your everyday movement.',
               style: AppTheme.captionStyle,
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => context.push('/walks'),
+                icon: const Icon(Icons.history_rounded),
+                label: const Text('Saved walks'),
+              ),
             ),
             const SizedBox(height: 24),
             FilterPills(

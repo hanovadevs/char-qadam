@@ -25,6 +25,7 @@ class OfferOut(BaseModel):
     ends_at: datetime | None
     status: str
     partner_name: str | None = None
+    partner_category: str | None = None
     partner_location: str | None = None
     partner_google_maps_url: str | None = None
     partner_cover_image_url: str | None = None
@@ -66,5 +67,7 @@ class VoucherOut(BaseModel):
     offer_title: str
     offer_discount_type: str
     offer_discount_value: float
+    partner_name: str | None = None
+    partner_location: str | None = None
 
     model_config = {"from_attributes": True}

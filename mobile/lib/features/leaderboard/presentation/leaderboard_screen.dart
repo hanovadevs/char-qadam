@@ -1,13 +1,16 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/services/haptics_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/cozy_scene.dart';
 import '../../../core/widgets/section_info.dart';
 import '../../../core/widgets/stepsy_ui.dart';
+import '../../../data/auth/auth_state_provider.dart';
 import '../../../data/models/leaderboard_models.dart';
+import '../../../data/profile/profile_repository.dart';
 import '../providers/leaderboard_provider.dart';
 
 const _scopes = {
@@ -30,9 +33,12 @@ class LeaderboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(leaderboardProvider);
+    final visible = ref.watch(authStateProvider.select((auth) => auth.user?.leaderboardVisible));
     // A newly selected period must not display the previous period's rankings.
     final data = state.data?.scope == state.selectedScope ? state.data : null;
-    final entries = data?.rankings ?? const <LeaderboardEntryModel>[];
+    final entries = (data?.rankings ?? const <LeaderboardEntryModel>[])
+        .where((entry) => visible != false || !entry.isCurrentUser)
+        .toList();
     final winners = entries.take(3).toList();
     final rest = entries.skip(3).toList();
     Future<void> refresh() => ref.read(leaderboardProvider.notifier).refresh();
@@ -67,6 +73,16 @@ class LeaderboardScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const _AchievementHeader(),
+                    const _LeaderboardVisibility(),
+                    if (visible != null)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: () => context.push('/friends'),
+                          icon: const Icon(Icons.people_outline),
+                          label: const Text('Friends'),
+                        ),
+                      ),
                     const SizedBox(height: 18),
                     _ScopePicker(
                       selected: state.selectedScope,
@@ -110,11 +126,12 @@ class LeaderboardScreen extends ConsumerWidget {
                     ],
                     if (data != null) ...[
                       const SizedBox(height: 18),
-                      _YourPlace(
-                        ranking: data.userRanking,
-                        participants: data.totalParticipants,
-                        entries: entries,
-                      ),
+                      if (visible != false)
+                        _YourPlace(
+                          ranking: data.userRanking,
+                          participants: data.totalParticipants,
+                          entries: entries,
+                        ),
                       if (winners.isNotEmpty) ...[
                         const SectionHeading('The walking podium'),
                         _Podium(entries: winners),
@@ -158,6 +175,50 @@ class LeaderboardScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _LeaderboardVisibility extends ConsumerStatefulWidget {
+  const _LeaderboardVisibility();
+
+  @override
+  ConsumerState<_LeaderboardVisibility> createState() => _LeaderboardVisibilityState();
+}
+
+class _LeaderboardVisibilityState extends ConsumerState<_LeaderboardVisibility> {
+  bool _saving = false;
+
+  Future<void> _update(String userId, bool visible) async {
+    setState(() => _saving = true);
+    try {
+      final updated = await ref.read(profileRepositoryProvider).updateProfile(leaderboardVisible: visible);
+      if (!mounted) return;
+      if (updated.id != userId || updated.leaderboardVisible != visible) {
+        throw StateError('Visibility change was not confirmed');
+      }
+      await ref.read(authStateProvider.notifier).rememberLeaderboardVisibility(userId, visible);
+      if (mounted) await ref.read(leaderboardProvider.notifier).refresh();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not confirm your leaderboard setting. Refresh and try again.')));
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = ref.watch(authStateProvider.select((state) => state.user));
+    final visible = user?.leaderboardVisible;
+    if (user == null || visible == null) return const SizedBox.shrink();
+    return SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: const Text('Show me on the leaderboard'),
+      subtitle: const Text('Share your Walker label, country, steps and points with other signed-in users.'),
+      value: visible,
+      onChanged: _saving ? null : (value) => _update(user.id, value),
     );
   }
 }

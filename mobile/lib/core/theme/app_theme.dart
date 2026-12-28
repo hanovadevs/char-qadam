@@ -18,9 +18,9 @@ class AppTheme {
   static const Color accentDeep = Color(0xFF264A3A);
   static const Color accentSolid = Color(0xFF4F6A4D);
 
-  static const Color inkPrimary = Color(0xFF3F352C);
-  static const Color inkSecondary = Color(0xFF6B6355);
-  static const Color inkTertiary = Color(0xFF7D7567);
+  static const Color inkPrimary = Color(0xFF332B23);
+  static const Color inkSecondary = Color(0xFF554C40);
+  static const Color inkTertiary = Color(0xFF665B4E);
 
   static const Color surface = Color(0xFFFFFBF3);
   static const Color surfaceMuted = Color(0xFFFEF8EC);
@@ -78,7 +78,7 @@ class AppTheme {
   static const TextStyle headlineStyle = TextStyle(
     fontFamily: displayFont,
     fontSize: 17,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w700,
     letterSpacing: -0.2,
     color: inkPrimary,
   );
@@ -95,7 +95,7 @@ class AppTheme {
   static const TextStyle captionStyle = TextStyle(
     fontFamily: bodyFont,
     fontSize: 13,
-    fontWeight: FontWeight.w400,
+    fontWeight: FontWeight.w600,
     color: inkSecondary,
   );
 

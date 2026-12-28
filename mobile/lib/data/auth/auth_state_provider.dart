@@ -4,6 +4,7 @@ import '../../core/services/cache_service.dart';
 import '../../core/services/background_sync_service.dart';
 import '../../core/services/notification_service.dart';
 import '../activity/health_service.dart';
+import '../activity/walk_log.dart';
 import '../api/api_client.dart';
 import '../models/user_model.dart';
 import 'auth_repository.dart';
@@ -367,7 +368,19 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
-  Future<void> logout() async {
+  Future<void> rememberLeaderboardVisibility(String userId, bool visible) async {
+    final user = state.user;
+    if (state.status != AuthStatus.authenticated || user?.id != userId) return;
+    final updated = user!.copyWith(leaderboardVisible: visible);
+    state = state.copyWith(user: updated);
+    await tokenStorage.saveUser(updated);
+  }
+
+  Future<void> logout() => _logout();
+
+  Future<void> logoutAfterAccountDeletion() => _logout(deleteLocalWalks: true);
+
+  Future<void> _logout({bool deleteLocalWalks = false}) async {
     final userId = state.user?.id;
     await tokenStorage.clearAll();
     await _saveGoogleProfile(null, null); // clear cached Google profile
@@ -375,10 +388,16 @@ class AuthNotifier extends StateNotifier<AuthState> {
       status: AuthStatus.unauthenticated,
       isLoading: false,
     );
-    await HealthService.stopTracking();
-    await BackgroundSyncService.cancel();
-    await NotificationService.cancelAll();
-    await CacheService(userId: userId).clearAccountCache();
+    try {
+      if (userId != null) {
+        await WalkLogStorage(userId).endAccountSession(deleteHistory: deleteLocalWalks);
+      }
+    } finally {
+      await HealthService.stopTracking();
+      await BackgroundSyncService.cancel();
+      await NotificationService.cancelAll();
+      await CacheService(userId: userId).clearAccountCache();
+    }
   }
 
   Future<(String?, String?)> _loadGoogleProfile() async {

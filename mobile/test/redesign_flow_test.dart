@@ -514,6 +514,65 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('voucher filters combine discount, points and minimum spend', (
+    tester,
+  ) async {
+    OfferModel offer(String id, String type, int points, {double? minimum}) =>
+        OfferModel(
+          id: id,
+          title: 'Offer $id',
+          partnerId: 'test-brand',
+          partnerName: 'Test brand',
+          partnerCategory: 'Food',
+          discountType: type,
+          discountValue: 10,
+          pointsCost: points,
+          minBasket: minimum,
+          status: 'ACTIVE',
+        );
+    await mountPreview(
+      tester,
+      initialPath: '/rewards',
+      width: 320,
+      rewards: PreviewRewards(
+        offers: [
+          offer('matching', 'PERCENT', 100),
+          offer('expensive', 'PERCENT', 200),
+          offer('fixed', 'FIXED', 50),
+          offer('minimum', 'PERCENT', 100, minimum: 500),
+        ],
+      ),
+    );
+    await reveal(tester, find.text('Filters'));
+    await tester.tap(find.text('Filters'));
+    await tester.pumpAndSettle();
+      await capture(tester, 'voucher-filters');
+    await tester.tap(
+      find.byKey(const ValueKey('voucher-filter-Discount type')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Percentage off').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Maximum points'),
+      '150',
+    );
+    await tester.ensureVisible(find.text('No minimum spend'));
+    await tester.tap(find.text('No minimum spend'));
+    await tester.ensureVisible(find.text('Apply filters'));
+    await tester.tap(find.text('Apply filters'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 voucher'), findsOneWidget);
+    expect(find.text('Offer matching'), findsOneWidget);
+    expect(find.text('Offer fixed'), findsNothing);
+    expect(find.text('Filters (3)'), findsOneWidget);
+    await tester.tap(find.text('Clear all'));
+    await tester.pumpAndSettle();
+    expect(find.text('4 vouchers'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets(
     'redeeming on a brand page opens the highlighted Wallet voucher',
     (tester) async {

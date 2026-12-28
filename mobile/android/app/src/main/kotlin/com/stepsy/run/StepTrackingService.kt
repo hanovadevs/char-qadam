@@ -168,7 +168,7 @@ class StepTrackingService : Service(), SensorEventListener {
         val day = dayOf(at)
         publishSteps(update(this) { counter ->
             counter.record(raw, day, bootCount, at, countMovement = gate == null && !blocked)
-            counter.steps += confirmed
+            counter.addWalkingSteps(confirmed)
         }, day)
     }
 
@@ -187,7 +187,7 @@ class StepTrackingService : Service(), SensorEventListener {
         val day = dayOf(at)
         publishSteps(update(this) { counter ->
             if (counter.date != day) counter.record(counter.lastRaw ?: 0, day, bootCount, at, countMovement = false)
-            counter.steps += steps
+            counter.addWalkingSteps(steps)
         }, day)
     }
 
@@ -321,7 +321,7 @@ class StepTrackingService : Service(), SensorEventListener {
             val counter = DailyStepCounter(
                 old.optString("date", today), old.optInt("steps", legacySteps),
                 if (old.has("raw")) old.optInt("raw") else null,
-                old.optInt("boot", -1), old.optLong("at", 0)
+                old.optInt("boot", -1), old.optLong("at", 0), old.optLong("walking_steps", 0)
             )
             val history = old.optJSONObject("days") ?: JSONObject()
             if (counter.date.isNotEmpty()) history.put(counter.date, counter.steps)
@@ -330,6 +330,7 @@ class StepTrackingService : Service(), SensorEventListener {
             val cutoff = LocalDate.now().minusDays(7).toString()
             history.keys().asSequence().toList().filter { it < cutoff }.forEach { history.remove(it) }
             val result = JSONObject().put("date", counter.date).put("steps", counter.steps)
+                .put("walking_steps", counter.walkingSteps)
                 .put("boot", counter.boot).put("at", counter.lastAt).put("days", history)
             counter.lastRaw?.let { result.put("raw", it) }
             prefs.edit().putString(PREF_KEY, result.toString()).apply()

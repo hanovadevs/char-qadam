@@ -4,14 +4,14 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import (User, UserStatus, ActivityDaily, Device, RedemptionRequest,
-    SupportTicket, Voucher, VoucherStatus)
+    FriendInvite, Friendship, SupportTicket, Voucher, VoucherStatus)
 from app.db.postgres import get_session
 from app.deps import get_current_user
 from app.schemas.auth import UserOut
 from app.schemas.users import PatchUserIn
 from app.services.security import hash_password, verify_password
 from app.services.device_binding import release_devices
-from sqlalchemy import select, delete, update
+from sqlalchemy import select, delete, or_, update
 from starlette.concurrency import run_in_threadpool
 import secrets
 
@@ -46,6 +46,10 @@ async def patch_me(
 
     if body.timezone is not None:
         current_user.timezone = body.timezone
+        updated = True
+
+    if body.leaderboard_visible is not None:
+        current_user.leaderboard_visible = body.leaderboard_visible
         updated = True
 
     if body.password is not None:
@@ -85,6 +89,10 @@ async def delete_me(
     # Retain de-identified AI cost counters so deletion cannot reset the shared budget.
     for model in (ActivityDaily, Device, RedemptionRequest, SupportTicket):
         await session.execute(delete(model).where(model.user_id == current_user.id))
+    await session.execute(delete(FriendInvite).where(FriendInvite.user_id == current_user.id))
+    await session.execute(delete(Friendship).where(or_(
+        Friendship.first_id == current_user.id, Friendship.second_id == current_user.id,
+    )))
     await session.execute(update(Voucher).where(
         Voucher.user_id == current_user.id, Voucher.status == VoucherStatus.ISSUED
     ).values(status=VoucherStatus.CANCELLED))
@@ -98,6 +106,7 @@ async def delete_me(
     current_user.verification_attempts = 0
     current_user.country = None
     current_user.timezone = None
+    current_user.leaderboard_visible = False
     current_user.partner_id = None
     session.add(current_user)
     await session.commit()

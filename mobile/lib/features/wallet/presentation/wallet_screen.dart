@@ -12,6 +12,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/stepsy_ui.dart';
 import '../../../core/widgets/cozy_scene.dart';
 import '../../rewards/providers/rewards_provider.dart';
+import '../../rewards/presentation/voucher_filters.dart';
 import 'voucher_ticket.dart';
 import '../../../data/models/voucher_models.dart';
 import '../../companion/companion_buddy.dart';
@@ -33,6 +34,16 @@ class WalletScreen extends ConsumerStatefulWidget {
 
 class _WalletScreenState extends ConsumerState<WalletScreen> {
   int _locateRequest = 0;
+  final _search = TextEditingController();
+  String? _discountType;
+  bool _expiryFirst = false;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -46,6 +57,10 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.highlightId != widget.highlightId ||
         oldWidget.offerId != widget.offerId) {
+      if (widget.highlightId != null || widget.offerId != null) {
+        _search.clear();
+        _discountType = null;
+      }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _locateHighlight();
       });
@@ -184,15 +199,40 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
       for (final offer in ref.watch(rewardsProvider.select((s) => s.offers)))
         offer.id: offer,
     };
-    final vouchers = [...state.vouchers]
-      ..sort((a, b) {
-        final aMatches =
-            a.id == widget.highlightId || a.offerId == widget.offerId;
-        final bMatches =
-            b.id == widget.highlightId || b.offerId == widget.offerId;
-        if (aMatches != bMatches) return aMatches ? -1 : 1;
-        return b.issuedAt.compareTo(a.issuedAt);
-      });
+    final terms = _search.text
+        .trim()
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .where((term) => term.isNotEmpty)
+        .toList();
+    final filtering = terms.isNotEmpty || _discountType != null;
+    final vouchers =
+        state.vouchers.where((voucher) {
+          if (_discountType != null &&
+              voucher.offerDiscountType != _discountType) {
+            return false;
+          }
+          if (terms.isEmpty) return true;
+          final offer = offersById[voucher.offerId];
+          final text =
+              '${voucher.offerTitle} ${voucher.shortCode} '
+                      '${voucher.partnerName ?? offer?.partnerName ?? ''} '
+                      '${voucher.partnerLocation ?? offer?.partnerLocation ?? ''} '
+                      '${voucherTypes[voucher.offerDiscountType] ?? ''}'
+                  .toLowerCase();
+          return terms.every(text.contains);
+        }).toList()..sort((a, b) {
+          final aMatches =
+              a.id == widget.highlightId || a.offerId == widget.offerId;
+          final bMatches =
+              b.id == widget.highlightId || b.offerId == widget.offerId;
+          if (aMatches != bMatches) return aMatches ? -1 : 1;
+          if (_expiryFirst) {
+            final expiration = a.expiresAt.compareTo(b.expiresAt);
+            if (expiration != 0) return expiration;
+          }
+          return b.issuedAt.compareTo(a.issuedAt);
+        });
     final highlighted = vouchers.any((v) => v.id == widget.highlightId);
     final header = <Widget>[
       const CozyPageHeading(
@@ -229,6 +269,60 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
           },
         ),
       ],
+      if (state.vouchers.isNotEmpty || filtering) ...[
+        const SizedBox(height: 12),
+        TextField(
+          controller: _search,
+          textInputAction: TextInputAction.search,
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) => FocusScope.of(context).unfocus(),
+          decoration: InputDecoration(
+            labelText: 'Search saved vouchers',
+            hintText: 'Voucher, brand or code',
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: _search.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Clear voucher search',
+                    onPressed: () => setState(_search.clear),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            PopupMenuButton<String>(
+              tooltip: 'Filter saved vouchers by discount',
+              initialValue: _discountType ?? '',
+              onSelected: (value) =>
+                  setState(() => _discountType = value.isEmpty ? null : value),
+              itemBuilder: (_) => [
+                const PopupMenuItem(
+                  value: '',
+                  child: Text('All discount types'),
+                ),
+                for (final type in voucherTypes.entries)
+                  PopupMenuItem(value: type.key, child: Text(type.value)),
+              ],
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(
+                  voucherTypes[_discountType] ?? 'Discount type',
+                  style: AppTheme.headlineStyle,
+                ),
+              ),
+            ),
+            FilterChip(
+              label: const Text('Expiry first'),
+              selected: _expiryFirst,
+              onSelected: (value) => setState(() => _expiryFirst = value),
+            ),
+          ],
+        ),
+      ],
       const SizedBox(height: 20),
       if (highlighted)
         StatusNotice(
@@ -255,18 +349,27 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
       if (!state.isLoading && vouchers.isEmpty && state.errorMessage == null)
         EmptyState(
           key: tourKey(ref, 'wallet.voucher'),
-          title: state.selectedStatus == 'active'
+          title: filtering
+              ? 'No matching vouchers'
+              : state.selectedStatus == 'active'
               ? 'A space for your next win.'
               : 'Nothing here yet.',
-          message: state.selectedStatus == 'active'
+          message: filtering
+              ? 'Try another search or clear your filters.'
+              : state.selectedStatus == 'active'
               ? 'Turn your points into something you’ll enjoy. Your vouchers will be waiting here.'
               : state.selectedStatus == 'redeemed'
               ? 'Rewards you use in store will appear here.'
               : state.selectedStatus == 'cancelled'
               ? 'Cancelled rewards stay here for your records.'
               : 'Expired rewards will appear here.',
-          action: 'Explore rewards',
-          onAction: () => context.go('/rewards'),
+          action: filtering ? 'Clear filters' : 'Explore rewards',
+          onAction: filtering
+              ? () => setState(() {
+                  _search.clear();
+                  _discountType = null;
+                })
+              : () => context.go('/rewards'),
         ),
     ];
     return Scaffold(

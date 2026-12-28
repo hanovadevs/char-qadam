@@ -5,6 +5,17 @@ import org.junit.Test
 
 class DailyStepCounterTest {
     private val day = "2026-10-17"
+    @Test fun walkTotalSurvivesMidnightButExcludesHealthAndBlockedSteps() {
+        val counter = DailyStepCounter()
+        counter.record(500, day, 1, 1000)
+        counter.record(515, day, 1, 2000)
+        counter.mergeHealth(5000, day)
+        counter.record(615, day, 1, 3000, countMovement = false)
+        counter.record(620, "2026-10-18", 1, 4000)
+        counter.addWalkingSteps(3)
+        assertEquals(23L, counter.walkingSteps)
+        assertEquals(8, counter.steps)
+    }
     @Test fun firstSampleDoesNotClaimStepsSinceBoot() {
         val c = DailyStepCounter()
         assertEquals(0, c.record(50000, day, 1, 1000))

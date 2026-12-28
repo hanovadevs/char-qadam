@@ -301,6 +301,14 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
                 'Connect activity to count your walks.',
                 onRetry: _sync,
               ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => context.push('/walks'),
+                icon: const Icon(Icons.directions_walk_rounded),
+                label: const Text('Record a walk'),
+              ),
+            ),
             if (state.currentStreakDays > 0)
               Row(
                 children: [

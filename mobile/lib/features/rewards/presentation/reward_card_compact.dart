@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../../../core/services/store_location.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/offer_models.dart';
+import '../reward_goal.dart';
 
 String discountLabel(String type, double value) => switch (type) {
   'PERCENT' => '${NumberFormat('0.##').format(value)}% off',
@@ -35,7 +36,8 @@ class RewardCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final number = NumberFormat.decimalPattern();
     final available = offer.inventory == null || offer.inventory! > 0;
-    final ready = balance != null && balance! >= offer.pointsCost;
+    final claimable = eligibleReward(offer);
+    final ready = claimable && balance != null && balance! >= offer.pointsCost;
     final missing = (offer.pointsCost - (balance ?? 0)).clamp(
       0,
       offer.pointsCost,
@@ -113,6 +115,11 @@ class RewardCard extends StatelessWidget {
                     ),
                     Text(offer.title, style: AppTheme.headlineStyle),
                     const SizedBox(height: 6),
+                    if (offer.endsAt != null && !offer.alreadyRedeemed)
+                      Text(
+                        'Ends ${DateFormat.MMMd().format(offer.endsAt!.toLocal())}',
+                        style: AppTheme.captionStyle,
+                      ),
                     if (offer.alreadyRedeemed)
                       const Text(
                         'Claimed · One per account',
@@ -180,6 +187,8 @@ class RewardCard extends StatelessWidget {
                     Text(
                       !available
                           ? 'Out of stock'
+                          : !claimable
+                          ? 'Unavailable now'
                           : balance == null
                           ? 'Checking balance'
                           : '${number.format(missing)} pts to go',
@@ -206,7 +215,7 @@ class RewardCard extends StatelessWidget {
                     ? null
                     : offer.alreadyRedeemed
                     ? onClaimed
-                    : onDetails ?? (ready && available ? onRedeem : null),
+                    : onDetails ?? (ready ? onRedeem : null),
                 child: Text(
                   offer.alreadyRedeemed
                       ? 'View voucher'

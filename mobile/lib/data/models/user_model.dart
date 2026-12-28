@@ -7,6 +7,7 @@ class UserModel {
   final String? partnerName;
   final String? country;
   final String? timezone;
+  final bool? leaderboardVisible;
   final DateTime createdAt;
 
   UserModel({
@@ -18,6 +19,7 @@ class UserModel {
     this.partnerName,
     this.country,
     this.timezone,
+    this.leaderboardVisible,
     required this.createdAt,
   });
 
@@ -33,6 +35,7 @@ class UserModel {
       partnerName: json['partner_name'] as String?,
       country: json['country'] as String?,
       timezone: json['timezone'] as String?,
+      leaderboardVisible: json['leaderboard_visible'] as bool?,
       createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'] as String)
           : DateTime.now(),
@@ -49,6 +52,7 @@ class UserModel {
       'partner_name': partnerName,
       'country': country,
       'timezone': timezone,
+      'leaderboard_visible': leaderboardVisible,
       'created_at': createdAt.toIso8601String(),
     };
   }
@@ -62,6 +66,7 @@ class UserModel {
     String? partnerName,
     String? country,
     String? timezone,
+    bool? leaderboardVisible,
     DateTime? createdAt,
   }) {
     return UserModel(
@@ -73,6 +78,7 @@ class UserModel {
       partnerName: partnerName ?? this.partnerName,
       country: country ?? this.country,
       timezone: timezone ?? this.timezone,
+      leaderboardVisible: leaderboardVisible ?? this.leaderboardVisible,
       createdAt: createdAt ?? this.createdAt,
     );
   }

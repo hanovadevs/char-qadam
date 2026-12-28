@@ -88,7 +88,9 @@ class VoucherTicket extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    offer?.partnerName ?? 'Stepsy reward',
+                                    voucher.partnerName ??
+                                        offer?.partnerName ??
+                                        'Stepsy reward',
                                     style: AppTheme.captionStyle,
                                   ),
                                   Text(
@@ -143,6 +145,14 @@ class VoucherTicket extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 10),
+                        if ((voucher.partnerLocation ?? offer?.partnerLocation)
+                                ?.trim()
+                                .isNotEmpty ==
+                            true)
+                          Text(
+                            voucher.partnerLocation ?? offer!.partnerLocation!,
+                            style: AppTheme.captionStyle,
+                          ),
                         Text(
                           cancelled
                               ? 'Cancelled. Contact support if you need help with this reward.'

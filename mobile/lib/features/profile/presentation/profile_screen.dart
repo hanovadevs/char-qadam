@@ -255,7 +255,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       try {
                         final repo = ref.read(profileRepositoryProvider);
                         await repo.deleteAccount();
-                        await ref.read(authStateProvider.notifier).logout();
+                        await ref.read(authStateProvider.notifier).logoutAfterAccountDeletion();
                       } catch (e) {
                         messenger.showSnackBar(
                           SnackBar(

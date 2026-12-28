@@ -20,6 +20,7 @@ from app.routers import (
     activity,
     admin,
     auth,
+    friends,
     health,
     leaderboard,
     offers,
@@ -88,6 +89,7 @@ def create_app() -> FastAPI:
     app.include_router(partner.router)
     app.include_router(partner_ledgers.router)
     app.include_router(leaderboard.router)
+    app.include_router(friends.router)
     app.include_router(admin.public_router)
     app.include_router(admin.router)
     app.include_router(support.router)

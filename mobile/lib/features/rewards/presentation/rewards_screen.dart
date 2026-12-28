@@ -18,6 +18,7 @@ import '../../companion/companion_buddy.dart';
 import '../../companion/experience_provider.dart';
 import '../reward_goal.dart';
 import 'reward_fireworks.dart';
+import 'voucher_filters.dart';
 
 class RewardsScreen extends ConsumerStatefulWidget {
   final String? partnerId;
@@ -31,7 +32,8 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
   String _search = '';
   final _searchController = TextEditingController();
   bool _browseBrands = false;
-  bool _highestPoints = false;
+  VoucherSort _sort = VoucherSort.lowestPoints;
+  VoucherFilters _voucherFilters = const VoucherFilters();
   String? _openedOffer;
   bool _redemptionIssue = false;
   int _redemptionEvent = 0;
@@ -40,6 +42,42 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _openFilters(List<OfferModel> catalog) async {
+    FocusScope.of(context).unfocus();
+    final brands = <String, String>{};
+    final categories = <String, String>{};
+    for (final offer in catalog) {
+      final brand = offer.partnerName?.trim();
+      final category = offer.partnerCategory?.trim();
+      if (brand != null && brand.isNotEmpty) brands[offer.partnerId] = brand;
+      if (category != null && category.isNotEmpty) {
+        categories[category.toLowerCase()] = category;
+      }
+    }
+    final filters = await showModalBottomSheet<VoucherFilters>(
+      context: context,
+      useRootNavigator: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (_) => VoucherFilterSheet(
+        initial: _voucherFilters,
+        brands: brands,
+        categories: categories,
+      ),
+    );
+    if (mounted && filters != null) setState(() => _voucherFilters = filters);
+  }
+
+  void _clearFilters() {
+    _searchController.clear();
+    setState(() {
+      _search = '';
+      _filter = 'all';
+      _voucherFilters = const VoucherFilters();
+    });
   }
 
   void _openBrand(OfferModel offer) {
@@ -344,12 +382,18 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
         ? const <String>[]
         : query.split(RegExp(r'\s+'));
     final now = DateTime.now();
-    final offers = state.offers.where((o) {
-      if (partnerId != null && o.partnerId != partnerId) return false;
+    final catalog = state.offers
+        .where((offer) => partnerId == null || offer.partnerId == partnerId)
+        .toList();
+    final hasFilters =
+        terms.isNotEmpty || _filter != 'all' || _voucherFilters.count > 0;
+    final offers = catalog.where((o) {
+      if (!_voucherFilters.matches(o, now)) return false;
       if (terms.isNotEmpty) {
         final text =
             '${o.title} ${o.description ?? ''} ${o.partnerName ?? ''} '
-                    '${o.partnerLocation ?? ''} ${discountLabel(o.discountType, o.discountValue)}'
+                    '${o.partnerCategory ?? ''} ${o.partnerLocation ?? ''} '
+                    '${voucherTypes[o.discountType] ?? ''} ${discountLabel(o.discountType, o.discountValue)}'
                 .toLowerCase();
         if (!terms.every(text.contains)) return false;
       }
@@ -362,13 +406,7 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
         'claimed' => o.alreadyRedeemed,
         _ => true,
       };
-    }).toList();
-    offers.sort((a, b) {
-      final cost = _highestPoints
-          ? b.pointsCost.compareTo(a.pointsCost)
-          : a.pointsCost.compareTo(b.pointsCost);
-      return cost != 0 ? cost : a.title.compareTo(b.title);
-    });
+    }).toList()..sort(_sort.compare);
     final brands = <String, List<OfferModel>>{};
     if (_browseBrands) {
       for (final offer in offers) {
@@ -401,12 +439,38 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
       if (partnerId == null)
         const CozyPageHeading(
           title: 'Rewards',
-          subtitle: 'Little treats.\nWell earned.',
+          subtitle: 'Find a voucher you’ll use.',
           pose: 'peek',
           compact: true,
         )
       else if (brand != null)
         _BrandHeader(offer: brand),
+      if (partnerId != null && balance != null) ...[
+        SurfaceCard(
+          color: AppTheme.sageWash,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Semantics(
+            label:
+                'Points balance, ${NumberFormat.decimalPattern().format(balance)} points',
+            excludeSemantics: true,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                const Text('Points balance', style: AppTheme.bodyStyle),
+                Text(
+                  '${NumberFormat.decimalPattern().format(balance)} pts',
+                  style: AppTheme.headlineStyle.copyWith(
+                    color: AppTheme.accentDeep,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+      ],
       if (partnerId == null)
         SegmentedButton<bool>(
           segments: const [
@@ -427,6 +491,7 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
           hintText: _browseBrands
               ? 'Search brands or vouchers'
               : 'Search vouchers',
+          labelText: 'Search by voucher, brand or area',
           prefixIcon: const Icon(CupertinoIcons.search),
           suffixIcon: _search.isEmpty
               ? null
@@ -451,6 +516,28 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
         },
         selected: _filter,
         onSelected: (value) => setState(() => _filter = value),
+      ),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          OutlinedButton.icon(
+            onPressed: () => _openFilters(catalog),
+            icon: const Icon(Icons.tune_rounded),
+            label: Text(
+              _voucherFilters.count == 0
+                  ? 'Filters'
+                  : 'Filters (${_voucherFilters.count})',
+            ),
+          ),
+          if (hasFilters)
+            TextButton(
+              onPressed: _clearFilters,
+              child: const Text('Clear all'),
+            ),
+        ],
       ),
       if (state.isRedeeming)
         CompanionGuide(
@@ -524,44 +611,54 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
       else if (offers.isEmpty)
         EmptyState(
           key: partnerId == null ? tourKey(ref, 'rewards.offer') : null,
-          title: query.isNotEmpty || _filter == 'claimed'
+          title: hasFilters && _filter != 'ready'
               ? 'No matches yet'
               : _filter == 'ready'
               ? 'Your next reward is ahead.'
               : 'No vouchers available',
           message: _filter == 'ready'
               ? 'Keep collecting points, or explore everything you can work towards.'
-              : query.isNotEmpty || _filter != 'all'
-              ? 'Try another search or show all vouchers.'
+              : hasFilters
+              ? 'Change your search or clear filters to see more vouchers.'
               : 'Partner offers will appear here when they’re available.',
+          action: hasFilters ? 'Clear filters' : null,
+          onAction: hasFilters ? _clearFilters : null,
         )
       else
         Row(
           children: [
             Expanded(
-              child: Text(
-                _browseBrands
-                    ? '${brands.length} ${brands.length == 1 ? 'brand' : 'brands'}'
-                    : '${offers.length} ${offers.length == 1 ? 'voucher' : 'vouchers'}',
-                style: AppTheme.headlineStyle,
+              child: Semantics(
+                header: true,
+                liveRegion: true,
+                child: Text(
+                  _browseBrands
+                      ? '${brands.length} ${brands.length == 1 ? 'brand' : 'brands'}'
+                      : '${offers.length} ${offers.length == 1 ? 'voucher' : 'vouchers'}',
+                  style: AppTheme.headlineStyle,
+                ),
               ),
             ),
             if (!_browseBrands)
-              PopupMenuButton<bool>(
-                tooltip: 'Sort by points',
-                initialValue: _highestPoints,
-                onSelected: (value) => setState(() => _highestPoints = value),
-                itemBuilder: (_) => const [
-                  PopupMenuItem(
-                    value: false,
-                    child: Text('Lowest points first'),
-                  ),
-                  PopupMenuItem(
-                    value: true,
-                    child: Text('Highest points first'),
-                  ),
+              PopupMenuButton<VoucherSort>(
+                tooltip: 'Sort vouchers',
+                initialValue: _sort,
+                onSelected: (value) => setState(() => _sort = value),
+                itemBuilder: (_) => [
+                  for (final option in VoucherSort.values)
+                    PopupMenuItem(value: option, child: Text(option.label)),
                 ],
-                icon: const Icon(Icons.sort_rounded),
+                child: const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.sort_rounded),
+                      SizedBox(width: 4),
+                      Text('Sort'),
+                    ],
+                  ),
+                ),
               ),
           ],
         ),

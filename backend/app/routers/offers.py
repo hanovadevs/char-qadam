@@ -65,6 +65,7 @@ async def list_offers(
         out.already_redeemed = already_redeemed
         if o.partner:
             out.partner_name = o.partner.name
+            out.partner_category = o.partner.category
             out.partner_location = o.partner.location
             out.partner_google_maps_url = getattr(o.partner, "google_maps_url", None)
             out.partner_cover_image_url = o.partner.cover_image_url

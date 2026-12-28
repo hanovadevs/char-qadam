@@ -2,6 +2,7 @@ class OfferModel {
   final String id;
   final String partnerId;
   final String? partnerName;
+  final String? partnerCategory;
   final String? partnerLocation;
   final String? partnerGoogleMapsUrl;
   final String? partnerCoverImageUrl;
@@ -21,6 +22,7 @@ class OfferModel {
     required this.id,
     required this.partnerId,
     this.partnerName,
+    this.partnerCategory,
     this.partnerLocation,
     this.partnerGoogleMapsUrl,
     this.partnerCoverImageUrl,
@@ -42,6 +44,7 @@ class OfferModel {
       id: json['id'] as String,
       partnerId: json['partner_id'] as String,
       partnerName: json['partner_name'] as String?,
+      partnerCategory: json['partner_category'] as String?,
       partnerLocation: json['partner_location'] as String?,
       partnerGoogleMapsUrl: json['partner_google_maps_url'] as String?,
       partnerCoverImageUrl: json['partner_cover_image_url'] as String?,
@@ -67,6 +70,7 @@ class OfferModel {
     id: id,
     partnerId: partnerId,
     partnerName: partnerName,
+    partnerCategory: partnerCategory,
     partnerLocation: partnerLocation,
     partnerGoogleMapsUrl: partnerGoogleMapsUrl,
     partnerCoverImageUrl: partnerCoverImageUrl,

@@ -404,6 +404,7 @@ def _user_out(current_user: User, partner_name: str | None) -> UserOut:
         partner_name=partner_name,
         country=current_user.country,
         timezone=current_user.timezone,
+        leaderboard_visible=current_user.leaderboard_visible,
         created_at=current_user.created_at,
         email_verified=current_user.email_verified_at is not None,
     )

@@ -67,7 +67,7 @@ async def get_leaderboard(
             (ActivityDaily.user_id == User.id) & date_filter
             if date_filter is not None else ActivityDaily.user_id == User.id,
         )
-        .where(User.status == UserStatus.ACTIVE)
+        .where(User.status == UserStatus.ACTIVE, User.leaderboard_visible.is_(True))
         .group_by(User.id, User.country, User.created_at)
         .subquery()
     )

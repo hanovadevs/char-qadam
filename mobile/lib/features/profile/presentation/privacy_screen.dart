@@ -18,6 +18,14 @@ class PrivacyScreen extends StatelessWidget {
         const Text(
           'With your permission, Stepsy reads steps from your phone sensor, Health Connect or Apple Health. Daily step totals, dates and their source are sent to our backend to calculate rewards, show history and rankings, and prevent misuse. Background syncing is best effort. We do not collect GPS routes or sell health data. Health Connect data is used only for the app features you choose.',
         ),
+        const SizedBox(height: 8),
+        const Text(
+          'Walk recordings and the walking challenge are saved on this phone. If you share a walk card, it includes the walk’s steps, duration and estimated distance. You can delete individual walks from Saved walks.',
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'If you connect with a friend using an invite, both of you can see each other’s Walker label and qualifying-day count in the shared challenge. Remove the friend to end that access.',
+        ),
         const SizedBox(height: 16),
         const Text(
           'Account and support',
