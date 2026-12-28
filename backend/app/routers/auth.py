@@ -402,6 +402,7 @@ def _user_out(current_user: User, partner_name: str | None) -> UserOut:
         role=current_user.role or "USER",
         partner_id=current_user.partner_id,
         partner_name=partner_name,
+        display_name=current_user.display_name,
         country=current_user.country,
         timezone=current_user.timezone,
         leaderboard_visible=current_user.leaderboard_visible,

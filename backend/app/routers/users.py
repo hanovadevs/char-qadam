@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import (User, UserStatus, ActivityDaily, Device, RedemptionRequest,
-    FriendInvite, Friendship, SupportTicket, Voucher, VoucherStatus)
+    FriendInvite, FriendRequest, Friendship, SupportTicket, Voucher, VoucherStatus)
 from app.db.postgres import get_session
 from app.deps import get_current_user
 from app.schemas.auth import UserOut
@@ -52,6 +52,10 @@ async def patch_me(
         current_user.leaderboard_visible = body.leaderboard_visible
         updated = True
 
+    if body.display_name is not None:
+        current_user.display_name = body.display_name
+        updated = True
+
     if body.password is not None:
         current_user.password_hash = await run_in_threadpool(hash_password, body.password)
         current_user.auth_version += 1
@@ -90,6 +94,9 @@ async def delete_me(
     for model in (ActivityDaily, Device, RedemptionRequest, SupportTicket):
         await session.execute(delete(model).where(model.user_id == current_user.id))
     await session.execute(delete(FriendInvite).where(FriendInvite.user_id == current_user.id))
+    await session.execute(delete(FriendRequest).where(or_(
+        FriendRequest.sender_id == current_user.id, FriendRequest.recipient_id == current_user.id,
+    )))
     await session.execute(delete(Friendship).where(or_(
         Friendship.first_id == current_user.id, Friendship.second_id == current_user.id,
     )))
@@ -105,6 +112,7 @@ async def delete_me(
     current_user.verification_sent_at = None
     current_user.verification_attempts = 0
     current_user.country = None
+    current_user.display_name = None
     current_user.timezone = None
     current_user.leaderboard_visible = False
     current_user.partner_id = None

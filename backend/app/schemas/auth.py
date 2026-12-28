@@ -80,6 +80,7 @@ class UserOut(BaseModel):
     role: str = "USER"
     partner_id: str | None = None
     partner_name: str | None = None
+    display_name: str | None = None
     country: str | None = None
     timezone: str | None = None
     leaderboard_visible: bool = False

@@ -11,9 +11,10 @@ from sqlalchemy import case, delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import ActivityDaily, FriendInvite, Friendship, User, UserStatus
+from app.db.models import ActivityDaily, FriendInvite, FriendRequest, Friendship, User, UserStatus
 from app.db.postgres import get_session
 from app.deps import get_current_user
+from app.schemas.auth import EmailIn
 from app.services.local_date import local_today
 
 router = APIRouter(prefix='/friends', tags=['friends'])
@@ -21,6 +22,7 @@ _WINDOW = timedelta(days=7)
 _NEXT_DAY = timedelta(days=1)
 _QUALIFYING_STEPS = 1000
 _TARGET_DAYS = 5
+_MAX_PENDING_PER_SENDER = 20
 
 
 class InviteOut(BaseModel):
@@ -30,6 +32,11 @@ class InviteOut(BaseModel):
 
 class AcceptInviteIn(BaseModel):
     code: str = Field(pattern=r'^[a-f0-9]{32}$')
+
+
+class FriendRequestOut(BaseModel):
+    id: str
+    sender_name: str
 
 
 class FriendOut(BaseModel):
@@ -65,6 +72,119 @@ async def _lock_walkers(session: AsyncSession, *ids: str) -> None:
         raise HTTPException(404, 'This friendship or invitation is no longer available.')
 
 
+def _request_pair(a: str, b: str):
+    return or_(
+        (FriendRequest.sender_id == a) & (FriendRequest.recipient_id == b),
+        (FriendRequest.sender_id == b) & (FriendRequest.recipient_id == a),
+    )
+
+
+async def _connect(session: AsyncSession, a: str, b: str) -> None:
+    first, second = sorted((a, b))
+    await session.execute(
+        insert(Friendship).values(first_id=first, second_id=second, challenge_start=local_today() + _NEXT_DAY)
+        .on_conflict_do_nothing(index_elements=[Friendship.first_id, Friendship.second_id])
+    )
+    await session.execute(delete(FriendRequest).where(_request_pair(a, b)))
+
+
+@router.get('/requests', response_model=list[FriendRequestOut])
+async def list_friend_requests(
+    current_user: User = Depends(_walker),
+    session: AsyncSession = Depends(get_session),
+) -> list[FriendRequestOut]:
+    now = datetime.now(timezone.utc)
+    rows = (await session.execute(
+        select(FriendRequest.id, FriendRequest.sender_id, User.display_name)
+        .join(User, User.id == FriendRequest.sender_id)
+        .where(FriendRequest.recipient_id == current_user.id, FriendRequest.expires_at > now,
+               FriendRequest.declined_at.is_(None), User.status == UserStatus.ACTIVE)
+        .order_by(FriendRequest.created_at.desc())
+    )).all()
+    return [FriendRequestOut(id=row.id, sender_name=row.display_name or
+             'Walker ' + row.sender_id.replace('-', '')[:8]) for row in rows]
+
+
+@router.post('/requests', status_code=204)
+async def send_friend_request(
+    payload: EmailIn,
+    current_user: User = Depends(_walker),
+    session: AsyncSession = Depends(get_session),
+) -> Response:
+    omitted = Response(status_code=204)
+    recipient = await session.scalar(select(User.id).where(
+        User.email == payload.email,
+        User.status == UserStatus.ACTIVE,
+        User.role == 'USER',
+    ))
+    # Keep the same outward response for an unavailable account or duplicate.
+    if recipient is None or recipient == current_user.id:
+        return omitted
+    try:
+        await _lock_walkers(session, current_user.id, recipient)
+    except HTTPException:
+        return omitted
+    now = datetime.now(timezone.utc)
+    first, second = sorted((current_user.id, recipient))
+    if await session.get(Friendship, (first, second)) is not None:
+        return omitted
+    outstanding = await session.scalar(select(func.count()).select_from(FriendRequest).where(
+        FriendRequest.sender_id == current_user.id, FriendRequest.expires_at > now,
+    ))
+    if outstanding >= _MAX_PENDING_PER_SENDER:
+        return omitted
+    if await session.scalar(select(FriendRequest.id).where(
+        _request_pair(current_user.id, recipient), FriendRequest.expires_at > now,
+    ).limit(1)):
+        return omitted
+    await session.execute(delete(FriendRequest).where(
+        FriendRequest.sender_id == current_user.id, FriendRequest.expires_at <= now,
+    ))
+    await session.execute(insert(FriendRequest).values(
+        id=str(uuid4()), sender_id=current_user.id, recipient_id=recipient,
+        created_at=now, expires_at=now + _WINDOW,
+    ))
+    await session.commit()
+    return omitted
+
+
+@router.post('/requests/{request_id}/accept', status_code=204)
+async def accept_friend_request(
+    request_id: str = Path(min_length=36, max_length=36),
+    current_user: User = Depends(_walker),
+    session: AsyncSession = Depends(get_session),
+) -> Response:
+    ownership = (FriendRequest.id == request_id) & (FriendRequest.recipient_id == current_user.id)
+    sender = await session.scalar(select(FriendRequest.sender_id).where(ownership))
+    if sender is None:
+        raise HTTPException(404, 'This friend request is no longer available.')
+    await _lock_walkers(session, sender, current_user.id)
+    available = await session.scalar(select(FriendRequest.id).where(
+        ownership, FriendRequest.declined_at.is_(None),
+        FriendRequest.expires_at > datetime.now(timezone.utc),
+    ).with_for_update())
+    if available is None:
+        raise HTTPException(404, 'This friend request is no longer available.')
+    await _connect(session, sender, current_user.id)
+    await session.commit()
+    return Response(status_code=204)
+
+
+@router.delete('/requests/{request_id}', status_code=204)
+async def decline_friend_request(
+    request_id: str = Path(min_length=36, max_length=36),
+    current_user: User = Depends(_walker),
+    session: AsyncSession = Depends(get_session),
+) -> Response:
+    now = datetime.now(timezone.utc)
+    await session.execute(update(FriendRequest).where(
+        FriendRequest.id == request_id, FriendRequest.recipient_id == current_user.id,
+        FriendRequest.declined_at.is_(None), FriendRequest.expires_at > now,
+    ).values(declined_at=now))
+    await session.commit()
+    return Response(status_code=204)
+
+
 @router.get('', response_model=FriendsOut)
 async def list_friends(
     current_user: User = Depends(_walker),
@@ -73,7 +193,7 @@ async def list_friends(
     today = local_today()
     peer = case((Friendship.first_id == current_user.id, Friendship.second_id), else_=Friendship.first_id)
     connections = (
-        select(peer.label('friend_id'), Friendship.challenge_start.label('starts'))
+        select(peer.label('friend_id'), User.display_name.label('friend_name'), Friendship.challenge_start.label('starts'))
         .join(User, User.id == peer)
         .where(
             or_(Friendship.first_id == current_user.id, Friendship.second_id == current_user.id),
@@ -87,6 +207,7 @@ async def list_friends(
     rows = (await session.execute(
         select(
             connections.c.friend_id,
+            connections.c.friend_name,
             connections.c.starts,
             func.count().filter(ActivityDaily.user_id == current_user.id).label('my_days'),
             func.count().filter(ActivityDaily.user_id == connections.c.friend_id).label('friend_days'),
@@ -99,12 +220,12 @@ async def list_friends(
             & (days < func.to_char(connections.c.starts + _WINDOW.days, 'YYYY-MM-DD'))
             & (days <= today.isoformat())
         ))
-        .group_by(connections.c.friend_id, connections.c.starts)
+        .group_by(connections.c.friend_id, connections.c.friend_name, connections.c.starts)
         .order_by(connections.c.starts.desc(), connections.c.friend_id)
     )).all()
     return FriendsOut(today=today, friends=[FriendOut(
         id=row.friend_id,
-        display_name='Walker ' + row.friend_id.replace('-', '')[:8],
+        display_name=row.friend_name or 'Walker ' + row.friend_id.replace('-', '')[:8],
         challenge_start=row.starts,
         challenge_end=row.starts + _WINDOW - _NEXT_DAY,
         my_days=row.my_days,
@@ -156,11 +277,7 @@ async def accept_invite(
     )
     if consumed is None:
         raise HTTPException(404, 'This invite is unavailable or has expired.')
-    first, second = sorted((inviter_id, current_user.id))
-    await session.execute(
-        insert(Friendship).values(first_id=first, second_id=second, challenge_start=local_today() + _NEXT_DAY)
-        .on_conflict_do_nothing(index_elements=[Friendship.first_id, Friendship.second_id])
-    )
+    await _connect(session, inviter_id, current_user.id)
     await session.commit()
     return Response(status_code=204)
 

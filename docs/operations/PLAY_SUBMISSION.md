@@ -2,7 +2,7 @@
 
 Status: **hold production submission** until the deployment and artifact checks below pass. Source fixes alone do not establish production readiness or guarantee approval.
 
-Before submitting a build that includes saved walks and Friends, deploy migrations `0013` and `0014` with the matching API and public privacy page. Leaderboard visibility starts off for existing and new accounts. Update Data safety to cover the optional leaderboard and friend challenge sharing. The app stores individual walk recordings and solo challenge progress on the phone. Friend challenge participants see each other's Walker labels and the number of qualifying days. Verify invite acceptance and revocation, friend removal, and Android walk recording on the signed build.
+Before submitting a build that includes saved walks, profile names and Friends, deploy migrations `0013` through `0016` with the matching API and public privacy page. Leaderboard visibility starts off for existing and new accounts. Update Data safety to cover the optional display name, leaderboard and friend challenge sharing. Individual walk recordings and solo challenge progress are stored on the phone. A direct invite shows the sender's display name or Walker label to its recipient. Friend challenge participants see each other's Walker labels and qualifying-day counts. Verify profile editing, request delivery and acceptance, friend removal, and Android walk recording on the signed build.
 
 ## Copy into Console
 

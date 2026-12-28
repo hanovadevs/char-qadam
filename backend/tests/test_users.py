@@ -89,6 +89,25 @@ async def test_patch_country_and_timezone(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
+async def test_display_name_persists_and_validates(client: AsyncClient) -> None:
+    email = _email()
+    try:
+        headers = _auth(await _register(client, email))
+        assert (await client.get('/auth/me', headers=headers)).json()['display_name'] is None
+        name = 'فائز علی'
+        response = await client.patch('/users/me', headers=headers, json={'display_name': f'  {name}  '})
+        assert response.status_code == 200, response.text
+        assert response.json()['display_name'] == name
+        assert response.json()['email'] == email
+        for invalid in ('  ', 'Ali\nKhan', 'a' * 51):
+            response = await client.patch('/users/me', headers=headers, json={'display_name': invalid})
+            assert response.status_code == 422
+        assert (await client.get('/auth/me', headers=headers)).json()['display_name'] == name
+    finally:
+        await _cleanup(email)
+
+
+@pytest.mark.asyncio
 async def test_patch_password_old_fails_new_works(client: AsyncClient) -> None:
     """After a password change, old password must fail and new password must work."""
     email = _email()
@@ -208,6 +227,7 @@ async def test_delete_erases_profile_and_private_data(client: AsyncClient) -> No
             old_hash = user.password_hash
             user.google_subject = 'subject-' + uuid.uuid4().hex
             user.country = 'PK'
+            user.display_name = 'Private name'
             user.timezone = 'Asia/Karachi'
             session.add(ActivityDaily(user_id=user_id, local_date='2026-10-31', eligible_steps=1500,
                 source='health', sync_key=uuid.uuid4().hex))
@@ -226,6 +246,7 @@ async def test_delete_erases_profile_and_private_data(client: AsyncClient) -> No
             assert user.password_hash != old_hash
             assert user.google_subject is None and user.email_verified_at is None
             assert user.country is None and user.timezone is None
+            assert user.display_name is None
             assert user.verification_code_hash is None
             for model in (ActivityDaily, Device, SupportTicket, SupportAIUsage, RedemptionRequest):
                 assert await session.scalar(select(func.count()).select_from(model).where(model.user_id == user_id)) == 0

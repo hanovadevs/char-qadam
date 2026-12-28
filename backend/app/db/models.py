@@ -118,6 +118,7 @@ class User(Base):
         default=UserStatus.ACTIVE,
     )
     country: Mapped[str | None] = mapped_column(String(2), nullable=True)
+    display_name: Mapped[str | None] = mapped_column(String(50), nullable=True)
     timezone: Mapped[str | None] = mapped_column(String(64), nullable=True)
     leaderboard_visible: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default='false')
     created_at: Mapped[datetime] = mapped_column(
@@ -137,6 +138,21 @@ class FriendInvite(Base):
     user_id: Mapped[str] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), primary_key=True)
     code: Mapped[str] = mapped_column(String(32), nullable=False, unique=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class FriendRequest(Base):
+    __tablename__ = 'friend_requests'
+    __table_args__ = (
+        UniqueConstraint('sender_id', 'recipient_id', name='uq_friend_requests_pair'),
+        CheckConstraint('sender_id <> recipient_id', name='ck_friend_requests_different_accounts'),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    sender_id: Mapped[str] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    recipient_id: Mapped[str] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    declined_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Friendship(Base):

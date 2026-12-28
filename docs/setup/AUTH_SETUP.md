@@ -2,6 +2,28 @@
 
 ## Google Android login
 
+### Google Play internal-testing login failure
+
+An internal-testing install is signed with the Google Play **app signing key**,
+which may differ from both the local debug key and upload key. Do not replace
+the mobile web client ID with an Android client ID.
+
+1. In Play Console, open Stepsy's **App signing** page (under App integrity /
+   Test and release, depending on the console navigation).
+2. Copy SHA-1 under **App signing key certificate**, not Upload key certificate.
+3. In the Cloud project owning the web client listed below, open Google Auth
+   Platform → Clients. Add an Android OAuth client for `com.stepsy.run` and that
+   exact SHA-1. Retain existing debug/release Android clients.
+4. If Play lists multiple active app-signing keys, register each relevant
+   certificate as its own Android OAuth client with the same package.
+5. Keep the same Web client ID in mobile `serverClientId` and backend
+   `GOOGLE_CLIENT_ID`. Retry the installed Play build after Google propagates
+   the configuration. Certificate registration itself does not require a new AAB.
+
+The screenshot's generic error does not establish a specific Google status code.
+Confirm the failure code from a connected device if matching certificate
+registration does not resolve it. Never log Google ID tokens or access tokens.
+
 The owner reported `ApiException: 10` on the Redmi. This indicates an Android
 OAuth configuration problem, before the backend token exchange. The installed
 local debug build now signs in successfully with the owner's new Cloud project:
