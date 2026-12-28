@@ -48,7 +48,13 @@ class CozyAuthFrame extends StatelessWidget {
                           if (!welcome && showBack)
                             IconButton(
                               tooltip: 'Back',
-                              onPressed: () => context.go('/welcome'),
+                              onPressed: () {
+                                if (context.canPop()) {
+                                  context.pop();
+                                } else {
+                                  context.go('/explore');
+                                }
+                              },
                               icon: const Icon(Icons.arrow_back_rounded),
                             ),
                           const StepsyBrand(),
@@ -63,7 +69,7 @@ class CozyAuthFrame extends StatelessWidget {
                         clipper: const CozyWave(),
                         child: Container(
                           height: 38,
-                          color: AppTheme.surfaceMuted,
+                          color: AppTheme.of(context).surfaceMuted,
                         ),
                       ),
                     ),
@@ -76,7 +82,7 @@ class CozyAuthFrame extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: AppTheme.largeTitleStyle.copyWith(
+                        style: AppTheme.of(context).largeTitleStyle.copyWith(
                           fontSize: 34,
                           height: 1.08,
                           fontWeight: FontWeight.w900,
@@ -85,9 +91,9 @@ class CozyAuthFrame extends StatelessWidget {
                       const SizedBox(height: 10),
                       Text(
                         subtitle,
-                        style: AppTheme.bodyStyle.copyWith(
+                        style: AppTheme.of(context).bodyStyle.copyWith(
                           fontSize: 17,
-                          color: AppTheme.inkSecondary,
+                          color: AppTheme.of(context).inkSecondary,
                           height: 1.35,
                         ),
                       ),
@@ -111,21 +117,21 @@ class AuthLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 7),
-    child: Text(label, style: AppTheme.bodyStyle),
+    child: Text(label, style: AppTheme.of(context).bodyStyle),
   );
 }
 
 class AuthDivider extends StatelessWidget {
   const AuthDivider({super.key});
   @override
-  Widget build(BuildContext context) => const Padding(
+  Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.symmetric(vertical: 18),
     child: Row(
       children: [
         Expanded(child: Divider()),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: 16),
-          child: Text('or', style: AppTheme.captionStyle),
+          child: Text('or', style: AppTheme.of(context).captionStyle),
         ),
         Expanded(child: Divider()),
       ],

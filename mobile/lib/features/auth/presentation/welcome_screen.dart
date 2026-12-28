@@ -23,7 +23,7 @@ class WelcomeScreen extends ConsumerWidget {
               padding: const EdgeInsets.only(bottom: 12),
               child: Text(
                 state.errorMessage!,
-                style: const TextStyle(color: AppTheme.destructive),
+                style: TextStyle(color: AppTheme.of(context).destructive),
               ),
             ),
           GoogleAuthButton(
@@ -49,12 +49,15 @@ class WelcomeScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 12),
-          const Row(
+          Row(
             children: [
               Expanded(child: Divider()),
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 14),
-                child: Text('By Hanova Devs', style: AppTheme.captionStyle),
+                child: Text(
+                  'By Hanova Devs',
+                  style: AppTheme.of(context).captionStyle,
+                ),
               ),
               Expanded(child: Divider()),
             ],

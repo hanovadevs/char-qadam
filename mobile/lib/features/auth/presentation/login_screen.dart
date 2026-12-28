@@ -48,7 +48,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   padding: const EdgeInsets.only(bottom: 16),
                   child: Text(
                     state.errorMessage!,
-                    style: const TextStyle(color: AppTheme.destructive),
+                    style: TextStyle(color: AppTheme.of(context).destructive),
                   ),
                 ),
               const AuthLabel('Email address'),
@@ -60,7 +60,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   AutofillHints.username,
                   AutofillHints.email,
                 ],
-                decoration: const InputDecoration(hintText: 'you@example.com'),
+                decoration: const InputDecoration(hintText: 'Email address'),
                 validator: (v) =>
                     v == null ||
                         !RegExp(
@@ -134,11 +134,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
               TextButton(
                 onPressed: () => showDeviceAccountInfo(context),
-                child: const Text(
+                child: Text(
                   'About accounts on this phone',
                   style: TextStyle(
                     decoration: TextDecoration.underline,
-                    color: AppTheme.inkSecondary,
+                    color: AppTheme.of(context).inkSecondary,
                     fontSize: 13,
                   ),
                 ),

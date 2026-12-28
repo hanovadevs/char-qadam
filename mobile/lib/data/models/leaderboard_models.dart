@@ -95,12 +95,18 @@ class LeaderboardResponseModel {
     return LeaderboardResponseModel(
       scope: json['scope'] as String? ?? 'week',
       totalParticipants: json['total_participants'] as int? ?? 0,
-      rankings: (json['rankings'] as List<dynamic>?)
-              ?.map((e) => LeaderboardEntryModel.fromJson(e as Map<String, dynamic>))
+      rankings:
+          (json['rankings'] as List<dynamic>?)
+              ?.map(
+                (e) =>
+                    LeaderboardEntryModel.fromJson(e as Map<String, dynamic>),
+              )
               .toList() ??
           [],
       userRanking: json['user_ranking'] != null
-          ? UserRankingModel.fromJson(json['user_ranking'] as Map<String, dynamic>)
+          ? UserRankingModel.fromJson(
+              json['user_ranking'] as Map<String, dynamic>,
+            )
           : null,
     );
   }

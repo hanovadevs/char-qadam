@@ -87,7 +87,7 @@ class CompanionGuide extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(message, style: AppTheme.bodyStyle),
+                Text(message, style: AppTheme.of(context).bodyStyle),
                 if (actionLabel != null && onAction != null)
                   TextButton(onPressed: onAction, child: Text(actionLabel!)),
               ],

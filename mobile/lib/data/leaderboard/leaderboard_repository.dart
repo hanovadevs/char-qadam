@@ -20,10 +20,7 @@ class LeaderboardRepository {
     try {
       final response = await apiClient.get(
         '/leaderboard',
-        queryParameters: {
-          'scope': scope,
-          'limit': limit,
-        },
+        queryParameters: {'scope': scope, 'limit': limit},
       );
       return LeaderboardResponseModel.fromJson(
         response.data as Map<String, dynamic>,

@@ -6,8 +6,10 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/services/haptics_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/app_motion.dart';
 import '../../../core/widgets/stepsy_ui.dart';
 import '../../../data/activity/health_service.dart';
+import '../../../data/models/activity_models.dart';
 import '../providers/activity_provider.dart';
 import '../providers/tracking_controller.dart';
 import '../../points/providers/points_provider.dart';
@@ -18,9 +20,12 @@ import '../../companion/experience_sheet.dart';
 import '../../../core/widgets/cozy_scene.dart';
 import 'companion_goal_meter.dart';
 import 'weekly_preview.dart';
+import 'daily_share_sheet.dart';
 import 'tracking_controls.dart';
 import '../../../core/widgets/section_info.dart';
 import '../../guided_tour/tour_targets.dart';
+import '../../leaderboard/providers/friend_requests_provider.dart';
+import '../../../data/auth/auth_state_provider.dart';
 
 class ActivityScreen extends ConsumerStatefulWidget {
   const ActivityScreen({super.key});
@@ -70,7 +75,10 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Tracking diagnostics', style: AppTheme.titleStyle),
+              Text(
+                'Tracking diagnostics',
+                style: AppTheme.of(context).titleStyle,
+              ),
               const SizedBox(height: 16),
               for (final entry in data.entries)
                 Padding(
@@ -78,9 +86,9 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
                   child: SelectableText('${entry.key}: ${entry.value}'),
                 ),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 'Compare a manually counted walk with the phone sensor and synced steps.',
-                style: AppTheme.captionStyle,
+                style: AppTheme.of(context).captionStyle,
               ),
             ],
           ),
@@ -94,6 +102,14 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
     final state = ref.watch(activityProvider);
     // Observe recovery even when the controls are below the lazy list viewport.
     final tracking = ref.watch(trackingControllerProvider);
+    final showFriendRequests = ref.watch(
+      authStateProvider.select(
+        (state) => state.user?.leaderboardVisible != null,
+      ),
+    );
+    final friendRequestCount = showFriendRequests
+        ? ref.watch(friendRequestsProvider).valueOrNull?.length ?? 0
+        : 0;
     final weekly = ref.watch(weeklyActivityProvider);
     final prefs = ref.watch(experienceProvider);
     final balance = ref.watch(
@@ -159,12 +175,15 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
           children: [
             Row(
               children: [
-                const Expanded(
-                  child: Text('Today’s walk', style: AppTheme.titleStyle),
+                Expanded(
+                  child: Text(
+                    'Today’s walk',
+                    style: AppTheme.of(context).titleStyle,
+                  ),
                 ),
                 Text(
                   DateFormat('EEE, d MMM').format(DateTime.now()),
-                  style: AppTheme.captionStyle,
+                  style: AppTheme.of(context).captionStyle,
                 ),
               ],
             ),
@@ -179,15 +198,17 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      known ? number.format(steps) : '—',
+                    AnimatedTotal(
+                      value: known ? steps : null,
                       key: const ValueKey('settled-step-count'),
-                      style: AppTheme.heroNumeralStyle.copyWith(
-                        fontSize: 60,
-                        height: 1.05,
-                      ),
+                      style: AppTheme.of(
+                        context,
+                      ).heroNumeralStyle.copyWith(fontSize: 60, height: 1.05),
                     ),
-                    const Text('steps today', style: AppTheme.headlineStyle),
+                    Text(
+                      'steps today',
+                      style: AppTheme.of(context).headlineStyle,
+                    ),
                   ],
                 ),
                 Semantics(
@@ -208,11 +229,23 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
                           SizedBox(
                             width: ringSize - 8,
                             height: ringSize - 8,
-                            child: CircularProgressIndicator(
-                              value: known ? progress : 0,
-                              strokeWidth: 7,
-                              backgroundColor: AppTheme.sageWash,
-                              color: AppTheme.accentBright,
+                            child: TweenAnimationBuilder<double>(
+                              tween: Tween(
+                                begin: known ? progress : 0,
+                                end: known ? progress : 0,
+                              ),
+                              duration: motionDuration(context),
+                              curve: AppTheme.easeOut,
+                              builder: (_, value, _) =>
+                                  CircularProgressIndicator(
+                                    value: value,
+                                    strokeWidth: 7,
+                                    strokeCap: StrokeCap.round,
+                                    backgroundColor: AppTheme.of(
+                                      context,
+                                    ).sageWash,
+                                    color: AppTheme.of(context).accentSolid,
+                                  ),
                             ),
                           ),
                           Column(
@@ -220,13 +253,14 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
                             children: [
                               Text(
                                 known ? '${(progress * 100).round()}%' : '—',
-                                style: AppTheme.headlineStyle.copyWith(
-                                  color: AppTheme.accentDeep,
-                                ),
+                                style: AppTheme.of(context).headlineStyle
+                                    .copyWith(
+                                      color: AppTheme.of(context).accentDeep,
+                                    ),
                               ),
-                              const Text(
+                              Text(
                                 'of goal',
-                                style: AppTheme.captionStyle,
+                                style: AppTheme.of(context).captionStyle,
                               ),
                             ],
                           ),
@@ -234,6 +268,39 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
                       ),
                     ),
                   ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                FilledButton.icon(
+                  onPressed: () => context.push('/walks'),
+                  icon: const Icon(Icons.directions_walk_rounded),
+                  label: const Text('Record a walk'),
+                ),
+                if (known && steps > 0)
+                  OutlinedButton.icon(
+                    onPressed: () => showDailyShare(
+                      context,
+                      steps: steps,
+                      goal: prefs.goal,
+                      name: ref.read(authStateProvider).user?.displayName,
+                    ),
+                    icon: const Icon(Icons.ios_share_rounded),
+                    label: const Text('Share progress'),
+                  ),
+                OutlinedButton.icon(
+                  key: tourKey(ref, 'steps.friends'),
+                  onPressed: () => context.push('/friends'),
+                  icon: Badge(
+                    isLabelVisible: friendRequestCount > 0,
+                    label: Text('$friendRequestCount'),
+                    child: const Icon(Icons.people_outline),
+                  ),
+                  label: const Text('Friends'),
                 ),
               ],
             ),
@@ -285,7 +352,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
               StatusNotice(state.errorMessage!, onRetry: _sync),
             if (tracking?.paused == true)
               SurfaceCard(
-                color: AppTheme.peachWash,
+                color: AppTheme.of(context).peachWash,
                 child: Row(
                   children: [
                     const Expanded(child: Text('Tracking paused')),
@@ -301,26 +368,18 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
                 'Connect activity to count your walks.',
                 onRetry: _sync,
               ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: () => context.push('/walks'),
-                icon: const Icon(Icons.directions_walk_rounded),
-                label: const Text('Record a walk'),
-              ),
-            ),
             if (state.currentStreakDays > 0)
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     CupertinoIcons.flame,
                     size: 15,
-                    color: AppTheme.accentAmber,
+                    color: AppTheme.of(context).accentAmber,
                   ),
                   const SizedBox(width: 6),
                   Text(
                     '${state.currentStreakDays}-day streak',
-                    style: AppTheme.captionStyle,
+                    style: AppTheme.of(context).captionStyle,
                   ),
                   SectionInfo(
                     title: 'Your walking streak',
@@ -336,7 +395,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
                 padding: const EdgeInsets.all(12),
                 margin: const EdgeInsets.only(top: 4),
                 decoration: BoxDecoration(
-                  color: AppTheme.peachWash.withValues(alpha: .65),
+                  color: AppTheme.of(context).peachWash.withValues(alpha: .65),
                   borderRadius: BorderRadius.circular(22),
                 ),
                 child: Column(
@@ -350,21 +409,21 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
                           height: 74,
                           clipBehavior: Clip.antiAlias,
                           decoration: BoxDecoration(
-                            color: AppTheme.surface,
+                            color: AppTheme.of(context).surface,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: reward.partnerCoverImageUrl == null
-                              ? const Icon(
+                              ? Icon(
                                   CupertinoIcons.gift,
-                                  color: AppTheme.accentSolid,
+                                  color: AppTheme.of(context).accentSolid,
                                 )
                               : Image.network(
                                   reward.partnerCoverImageUrl!,
                                   fit: BoxFit.cover,
                                   cacheWidth: 192,
-                                  errorBuilder: (_, _, _) => const Icon(
+                                  errorBuilder: (_, _, _) => Icon(
                                     CupertinoIcons.gift,
-                                    color: AppTheme.accentSolid,
+                                    color: AppTheme.of(context).accentSolid,
                                   ),
                                 ),
                         ),
@@ -376,18 +435,18 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
                               Text(
                                 chosen != null
                                     ? 'Your reward goal'
-                                    : 'Your next little win',
-                                style: AppTheme.captionStyle,
+                                    : 'Suggested reward',
+                                style: AppTheme.of(context).captionStyle,
                               ),
                               Text(
                                 reward.title,
-                                style: AppTheme.headlineStyle,
+                                style: AppTheme.of(context).headlineStyle,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                               ),
                               Text(
                                 reward.partnerName ?? 'Stepsy partner',
-                                style: AppTheme.captionStyle,
+                                style: AppTheme.of(context).captionStyle,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -397,9 +456,10 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
                                     : balance >= reward.pointsCost
                                     ? 'Within your points'
                                     : '${number.format(reward.pointsCost - balance)} pts to go'}',
-                                style: AppTheme.captionStyle.copyWith(
-                                  color: AppTheme.accentDeep,
-                                ),
+                                style: AppTheme.of(context).captionStyle
+                                    .copyWith(
+                                      color: AppTheme.of(context).accentDeep,
+                                    ),
                               ),
                             ],
                           ),
@@ -433,9 +493,9 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
                       child: const Text('View reward'),
                     ),
                     if (prefs.rewardId != null && chosen == null)
-                      const Text(
+                      Text(
                         'Your previous goal is unavailable. Choose another reward.',
-                        style: AppTheme.captionStyle,
+                        style: AppTheme.of(context).captionStyle,
                       ),
                   ],
                 ),
@@ -460,10 +520,20 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
             WeeklyPreview(
               days: weekly.valueOrNull ?? state.history?.days ?? const [],
             ),
+            WeeklyWalkingChallenge(
+              days: [
+                ...weekly.valueOrNull ?? state.history?.days ?? const [],
+                if (known)
+                  ActivityPeriodModel(
+                    date: DateFormat('yyyy-MM-dd').format(DateTime.now()),
+                    eligibleSteps: steps,
+                  ),
+              ],
+            ),
             if (weekly.hasError)
-              const Text(
+              Text(
                 'Weekly history is unavailable. Pull down to try again.',
-                style: AppTheme.captionStyle,
+                style: AppTheme.of(context).captionStyle,
               ),
             ListTile(
               contentPadding: EdgeInsets.zero,
@@ -478,13 +548,13 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
             ExpansionTile(
               key: const ValueKey('activity-details'),
               tilePadding: EdgeInsets.zero,
-              title: const Text(
+              title: Text(
                 'Activity details',
-                style: AppTheme.headlineStyle,
+                style: AppTheme.of(context).headlineStyle,
               ),
-              subtitle: const Text(
+              subtitle: Text(
                 'Synced history & estimates',
-                style: AppTheme.captionStyle,
+                style: AppTheme.of(context).captionStyle,
               ),
               children: [
                 Wrap(
@@ -509,7 +579,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   child: Text(
                     '${number.format(state.stepsPerPoint)} eligible steps = 1 point · Earning cap ${number.format(cap)} steps/day${state.serverSteps >= cap ? ' · Cap reached; movement still counts toward your personal goal.' : ''}',
-                    style: AppTheme.captionStyle,
+                    style: AppTheme.of(context).captionStyle,
                   ),
                 ),
                 const SectionHeading('Synced activity'),
@@ -540,16 +610,17 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
                                     DateFormat(
                                       'EEE, d MMM',
                                     ).format(DateTime.parse(day.date)),
-                                    style: AppTheme.captionStyle,
+                                    style: AppTheme.of(context).captionStyle,
                                   ),
                                 ),
                                 const SizedBox(width: 12),
                                 Text(
                                   '${number.format(day.eligibleSteps)} steps',
-                                  style: AppTheme.bodyStyle.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                    fontFeatures: AppTheme.tabular,
-                                  ),
+                                  style: AppTheme.of(context).bodyStyle
+                                      .copyWith(
+                                        fontWeight: FontWeight.w600,
+                                        fontFeatures: AppTheme.tabular,
+                                      ),
                                 ),
                               ],
                             ),
@@ -577,13 +648,13 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
                       ? 'Pull down to sync your steps.'
                       : 'Last synced ${state.lastSyncTime}',
                   textAlign: TextAlign.center,
-                  style: AppTheme.captionStyle,
+                  style: AppTheme.of(context).captionStyle,
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Distance and energy are estimates. Stepsy counts movement without tracking your GPS location.',
                   textAlign: TextAlign.center,
-                  style: AppTheme.captionStyle,
+                  style: AppTheme.of(context).captionStyle,
                 ),
               ],
             ),
@@ -605,16 +676,16 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: AppTheme.accentSolid, size: 22),
+          Icon(icon, color: AppTheme.of(context).accentSolid, size: 22),
           const SizedBox(height: 12),
           Text(
             value,
-            style: AppTheme.headlineStyle.copyWith(
-              fontFeatures: AppTheme.tabular,
-            ),
+            style: AppTheme.of(
+              context,
+            ).headlineStyle.copyWith(fontFeatures: AppTheme.tabular),
           ),
           const SizedBox(height: 4),
-          Text(label, style: AppTheme.captionStyle),
+          Text(label, style: AppTheme.of(context).captionStyle),
         ],
       ),
     ),

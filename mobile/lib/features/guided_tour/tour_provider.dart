@@ -46,7 +46,17 @@ class TourController extends StateNotifier<TourProgress> {
           status = data['status'] as String;
         }
         if (data['index'] is int) {
-          index = (data['index'] as int).clamp(0, tourStops.length - 1);
+          final stored = data['index'] as int;
+          index = data['version'] == 2
+              ? stored.clamp(0, tourStops.length - 1)
+              : switch (stored) {
+                  <= 1 => 0,
+                  <= 8 => 1,
+                  <= 10 => 3,
+                  <= 13 => 4,
+                  <= 15 => 5,
+                  _ => 6,
+                };
         }
       }
     } catch (_) {
@@ -73,7 +83,7 @@ class TourController extends StateNotifier<TourProgress> {
   Future<void> _save(String status, int index) async {
     if (!mounted || userId == null) return;
     state = TourProgress(loaded: true, status: status, index: index);
-    final data = jsonEncode({'status': status, 'index': index});
+    final data = jsonEncode({'version': 2, 'status': status, 'index': index});
     _writes = _writes.catchError((_) {}).then((_) async {
       try {
         final prefs = await SharedPreferences.getInstance();

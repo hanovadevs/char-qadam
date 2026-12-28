@@ -41,7 +41,8 @@ class WalletRepository {
           .map((j) => VoucherModel.fromJson(j as Map<String, dynamic>))
           .toList();
     } catch (e) {
-      if (e is DioException && (e.response?.statusCode == 401 || e.response?.statusCode == 403)) {
+      if (e is DioException &&
+          (e.response?.statusCode == 401 || e.response?.statusCode == 403)) {
         throw Exception('Please sign in again to access this data.');
       }
       final cached = await cacheService.getCachedData(cacheKey);

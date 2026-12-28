@@ -2,12 +2,12 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/stepsy_ui.dart';
 import '../../../data/api/api_client.dart';
 import '../../../data/auth/auth_state_provider.dart';
+import '../providers/friend_requests_provider.dart';
 
 final _friends = FutureProvider.autoDispose((ref) async {
   final userId = ref.watch(authStateProvider.select((state) => state.user?.id));
@@ -53,15 +53,14 @@ class FriendsScreen extends ConsumerStatefulWidget {
 
 class _FriendsScreenState extends ConsumerState<FriendsScreen> {
   static const _sharingText =
-      'Friends can see your Walker label and how many days you reach the step goal in a shared challenge. Removing a friend ends that access.';
-  final _code = TextEditingController();
+      'Friends see your name or Walker label and challenge progress.';
+  final _email = TextEditingController();
   bool _busy = false;
-  String? _invite;
   String? _status;
 
   @override
   void dispose() {
-    _code.dispose();
+    _email.dispose();
     super.dispose();
   }
 
@@ -110,128 +109,133 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
       ) ??
       false;
 
-  Future<void> _create() async {
-    if (!await _confirm(
-          'Create a friend invite?',
-          '$_sharingText Invite codes can be used once within 24 hours. Creating a code replaces your previous unused code.',
-          'Create invite',
-        ) ||
-        !mounted) {
+  Future<void> _send() async {
+    final email = _email.text.trim();
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)) {
+      setState(() => _status = 'Enter the email your friend uses for Stepsy.');
       return;
     }
+    FocusScope.of(context).unfocus();
     await _action((client) async {
-      final response = await client.post('/friends/invites');
-      if (mounted) {
-        setState(
-          () => _invite =
-              (response.data as Map<String, dynamic>)['code'] as String,
-        );
-      }
+      await client.post('/friends/requests', data: {'email': email});
+      if (!mounted) return;
+      _email.clear();
+      setState(
+        () => _status =
+            'Request submitted. Check the email if it doesn’t arrive.',
+      );
     });
   }
 
-  Future<void> _accept() async {
-    final code = _code.text.trim().toLowerCase();
-    if (!RegExp(r'^[a-f0-9]{32}$').hasMatch(code)) {
-      setState(
-        () => _status = 'Enter the 32-character code your friend shared.',
-      );
-      return;
-    }
-    if (!await _confirm('Accept this invite?', _sharingText, 'Accept invite') ||
-        !mounted) {
-      return;
-    }
-    await _action((client) async {
-      await client.post('/friends/accept', data: {'code': code});
+  Future<void> _accept(FriendRequest request) => _action((client) async {
+    try {
+      await client.post('/friends/requests/${request.id}/accept');
       if (!mounted) return;
-      _code.clear();
       ref.invalidate(_friends);
       setState(
         () => _status = 'Friend connected. See the challenge dates below.',
       );
-    });
-  }
+    } finally {
+      if (mounted) ref.invalidate(friendRequestsProvider);
+    }
+  });
+
+  Future<void> _decline(FriendRequest request) => _action((client) async {
+    await client.delete('/friends/requests/${request.id}');
+    if (mounted) ref.invalidate(friendRequestsProvider);
+  });
 
   @override
   Widget build(BuildContext context) {
     final data = ref.watch(_friends);
-    final invite = _invite;
+    final inbox = ref.watch(friendRequestsProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Friends')),
       body: RefreshIndicator(
-        onRefresh: () => ref
-            .refresh(_friends.future)
-            .then<void>((_) {}, onError: (Object _) {}),
+        onRefresh: () async {
+          await Future.wait<void>([
+            ref
+                .refresh(_friends.future)
+                .then<void>((_) {}, onError: (Object _) {}),
+            ref
+                .refresh(friendRequestsProvider.future)
+                .then<void>((_) {}, onError: (Object _) {}),
+          ]);
+        },
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
+            if (inbox.hasError)
+              StatusNotice(
+                'Could not load friend requests.',
+                onRetry: () => ref.invalidate(friendRequestsProvider),
+              ),
+            if (inbox.valueOrNull?.isNotEmpty == true) ...[
+              const SectionHeading('Friend requests'),
+              Text(_sharingText, style: AppTheme.of(context).captionStyle),
+              const SizedBox(height: 8),
+              for (final request in inbox.valueOrNull!)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: SurfaceCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          request.senderName,
+                          style: AppTheme.of(context).headlineStyle,
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            FilledButton(
+                              onPressed: _busy ? null : () => _accept(request),
+                              child: const Text('Accept'),
+                            ),
+                            TextButton(
+                              onPressed: _busy ? null : () => _decline(request),
+                              child: const Text('Decline'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
             SurfaceCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Walk with a friend', style: AppTheme.titleStyle),
+                  Text(
+                    'Invite a friend',
+                    style: AppTheme.of(context).titleStyle,
+                  ),
                   const SizedBox(height: 8),
                   const Text(
-                    'Create a one-use invite or enter a code a friend sent you.',
+                    'Use your friend’s Stepsy email. They’ll see your name or Walker label.',
                   ),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      TextButton(
-                        onPressed: _busy ? null : _create,
-                        child: const Text('Create invite'),
-                      ),
-                      TextButton(
-                        onPressed: _busy
-                            ? null
-                            : () => _action((client) async {
-                                await client.delete('/friends/invites/current');
-                                if (mounted) {
-                                  setState(() {
-                                    _invite = null;
-                                    _status = 'Unused invite revoked.';
-                                  });
-                                }
-                              }),
-                        child: const Text('Revoke unused invite'),
-                      ),
-                    ],
-                  ),
-                  if (invite != null) ...[
-                    SelectableText(invite),
-                    Builder(
-                      builder: (context) => OutlinedButton.icon(
-                        onPressed: _busy
-                            ? null
-                            : () => _action((_) async {
-                                final box =
-                                    context.findRenderObject()! as RenderBox;
-                                await Share.share(
-                            'Join me in a Stepsy walking challenge. In Stepsy, open Friends and enter this code.\n$invite',
-                                  sharePositionOrigin:
-                                      box.localToGlobal(Offset.zero) & box.size,
-                                );
-                              }),
-                        icon: const Icon(Icons.ios_share_rounded),
-                        label: const Text('Share invite'),
-                      ),
-                    ),
-                  ],
                   const SizedBox(height: 12),
                   TextField(
-                    controller: _code,
+                    controller: _email,
+                    enabled: !_busy,
                     decoration: const InputDecoration(
-                      labelText: 'Friend invite code',
+                      labelText: 'Friend’s Stepsy email',
                     ),
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.send,
                     autocorrect: false,
                     enableSuggestions: false,
-                    onSubmitted: (_) => _accept(),
+                    onSubmitted: (_) => _send(),
                   ),
-                  TextButton(
-                    onPressed: _busy ? null : _accept,
-                    child: const Text('Accept invite'),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: _busy ? null : _send,
+                    icon: const Icon(Icons.person_add_alt_1_outlined),
+                    label: const Text('Send invite'),
                   ),
                 ],
               ),
@@ -275,13 +279,11 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(friend.name, style: AppTheme.headlineStyle),
+        Text(friend.name, style: AppTheme.of(context).headlineStyle),
         Text(
           '${DateFormat.MMMd().format(friend.starts)} – ${DateFormat.MMMd().format(friend.ends)}',
         ),
-        Text(
-          'You ${friend.myDays} days · Friend ${friend.friendDays} days',
-        ),
+        Text('You ${friend.myDays} days · Friend ${friend.friendDays} days'),
         Wrap(
           spacing: 8,
           children: [

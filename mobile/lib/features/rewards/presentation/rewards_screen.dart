@@ -143,35 +143,38 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Row(
+              Row(
                 children: [
                   CompanionBuddy(clip: 'gift', size: 76),
                   SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       'Make it yours.',
-                      style: AppTheme.largeTitleStyle,
+                      style: AppTheme.of(context).largeTitleStyle,
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 10),
-              Text(offer.title, style: AppTheme.headlineStyle),
+              Text(offer.title, style: AppTheme.of(context).headlineStyle),
               if (offer.partnerName != null)
-                Text(offer.partnerName!, style: AppTheme.captionStyle),
+                Text(
+                  offer.partnerName!,
+                  style: AppTheme.of(context).captionStyle,
+                ),
               if (offer.minBasket != null && offer.minBasket! > 0)
                 Text(
                   'Minimum spend Rs ${NumberFormat.decimalPattern().format(offer.minBasket)}',
-                  style: AppTheme.bodyStyle,
+                  style: AppTheme.of(context).bodyStyle,
                 ),
               if (offer.endsAt != null)
                 Text(
                   'Offer ends ${DateFormat('d MMM yyyy').format(offer.endsAt!.toLocal())}',
-                  style: AppTheme.captionStyle,
+                  style: AppTheme.of(context).captionStyle,
                 ),
               const SizedBox(height: 24),
               SurfaceCard(
-                color: AppTheme.mintWash,
+                color: AppTheme.of(context).mintWash,
                 child: Column(
                   children: [
                     _math('Your balance', balance),
@@ -186,9 +189,9 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 'One per account. Your voucher will be saved in My rewards. Show its QR code at the store to use it.',
-                style: AppTheme.captionStyle,
+                style: AppTheme.of(context).captionStyle,
               ),
               const SizedBox(height: 24),
               const CompanionGuide(
@@ -237,29 +240,32 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
                   Expanded(
                     child: Text(
                       offer.partnerName ?? 'Stepsy partner',
-                      style: AppTheme.headlineStyle,
+                      style: AppTheme.of(context).headlineStyle,
                     ),
                   ),
                 ],
               ),
               Text(
                 discountLabel(offer.discountType, offer.discountValue),
-                style: AppTheme.largeTitleStyle,
+                style: AppTheme.of(context).largeTitleStyle,
               ),
               const SizedBox(height: 8),
-              Text(offer.title, style: AppTheme.titleStyle),
+              Text(offer.title, style: AppTheme.of(context).titleStyle),
               const SizedBox(height: 12),
               Text(
                 '${offer.pointsCost} points · One per account',
-                style: AppTheme.headlineStyle,
+                style: AppTheme.of(context).headlineStyle,
               ),
               if (offer.minBasket != null && offer.minBasket! > 0)
                 Text(
                   'Minimum spend Rs ${NumberFormat.decimalPattern().format(offer.minBasket)}',
-                  style: AppTheme.bodyStyle,
+                  style: AppTheme.of(context).bodyStyle,
                 ),
               if (offer.partnerLocation != null)
-                Text(offer.partnerLocation!, style: AppTheme.bodyStyle),
+                Text(
+                  offer.partnerLocation!,
+                  style: AppTheme.of(context).bodyStyle,
+                ),
               if (widget.partnerId == null && offer.partnerId.isNotEmpty)
                 TextButton.icon(
                   onPressed: () {
@@ -272,14 +278,14 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
               if (offer.endsAt != null)
                 Text(
                   'Offer ends ${DateFormat('d MMM yyyy, h:mm a').format(offer.endsAt!.toLocal())}',
-                  style: AppTheme.bodyStyle,
+                  style: AppTheme.of(context).bodyStyle,
                 ),
               const SizedBox(height: 12),
               Text(
                 offer.description?.trim().isNotEmpty == true
                     ? offer.description!
                     : 'Show your issued voucher at the participating store. Check the branch and minimum spend before redeeming.',
-                style: AppTheme.bodyStyle,
+                style: AppTheme.of(context).bodyStyle,
               ),
               const CompanionGuide(
                 message:
@@ -357,10 +363,12 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
 
   Widget _math(String label, int amount) => Row(
     children: [
-      Expanded(child: Text(label, style: AppTheme.captionStyle)),
+      Expanded(child: Text(label, style: AppTheme.of(context).captionStyle)),
       Text(
         '${NumberFormat('#,###').format(amount)} pts',
-        style: AppTheme.headlineStyle.copyWith(fontFeatures: AppTheme.tabular),
+        style: AppTheme.of(
+          context,
+        ).headlineStyle.copyWith(fontFeatures: AppTheme.tabular),
       ),
     ],
   );
@@ -447,7 +455,7 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
         _BrandHeader(offer: brand),
       if (partnerId != null && balance != null) ...[
         SurfaceCard(
-          color: AppTheme.sageWash,
+          color: AppTheme.of(context).sageWash,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Semantics(
             label:
@@ -458,11 +466,11 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
               runSpacing: 2,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                const Text('Points balance', style: AppTheme.bodyStyle),
+                Text('Points balance', style: AppTheme.of(context).bodyStyle),
                 Text(
                   '${NumberFormat.decimalPattern().format(balance)} pts',
-                  style: AppTheme.headlineStyle.copyWith(
-                    color: AppTheme.accentDeep,
+                  style: AppTheme.of(context).headlineStyle.copyWith(
+                    color: AppTheme.of(context).accentDeep,
                   ),
                 ),
               ],
@@ -491,7 +499,7 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
           hintText: _browseBrands
               ? 'Search brands or vouchers'
               : 'Search vouchers',
-          labelText: 'Search by voucher, brand or area',
+          helperText: 'Find by brand, reward or area',
           prefixIcon: const Icon(CupertinoIcons.search),
           suffixIcon: _search.isEmpty
               ? null
@@ -543,14 +551,13 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
         CompanionGuide(
           clip: 'gift',
           event: _redemptionEvent,
-          message: 'Saving your voucher. Just a little moment…',
+          message: 'Saving your voucher…',
         )
       else if (_redemptionIssue)
         CompanionGuide(
           clip: 'reassure',
           event: _redemptionEvent,
-          message:
-              'Let’s check the message below. I’m here when you’re ready to try again.',
+          message: 'Could not save your voucher. See details below.',
         )
       else if (guided != null && !_browseBrands && partnerId == null)
         Align(
@@ -583,14 +590,14 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Let’s finish that reward.',
-                  style: AppTheme.headlineStyle,
+                  style: AppTheme.of(context).headlineStyle,
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'A previous purchase needs confirmation. Recover it safely without paying twice.',
-                  style: AppTheme.captionStyle,
+                  style: AppTheme.of(context).captionStyle,
                 ),
                 const SizedBox(height: 8),
                 TextButton(
@@ -635,7 +642,7 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
                   _browseBrands
                       ? '${brands.length} ${brands.length == 1 ? 'brand' : 'brands'}'
                       : '${offers.length} ${offers.length == 1 ? 'voucher' : 'vouchers'}',
-                  style: AppTheme.headlineStyle,
+                  style: AppTheme.of(context).headlineStyle,
                 ),
               ),
             ),
@@ -696,9 +703,9 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
                 child: SurfaceCard(
                   padding: EdgeInsets.zero,
                   child: ListTile(
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.storefront_outlined,
-                      color: AppTheme.accentDeep,
+                      color: AppTheme.of(context).accentDeep,
                     ),
                     title: Text(group.first.partnerName ?? 'Stepsy partner'),
                     subtitle: Text(
@@ -750,7 +757,7 @@ class _BrandHeader extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: SurfaceCard(
-        color: AppTheme.sageWash,
+        color: AppTheme.of(context).sageWash,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -771,7 +778,7 @@ class _BrandHeader extends StatelessWidget {
             if (address?.isNotEmpty == true)
               Padding(
                 padding: EdgeInsets.only(top: cover == null ? 0 : 12),
-                child: Text(address!, style: AppTheme.bodyStyle),
+                child: Text(address!, style: AppTheme.of(context).bodyStyle),
               ),
             if (location != null)
               Align(

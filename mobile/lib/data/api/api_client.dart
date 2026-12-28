@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/config/env_config.dart';
+import '../../core/services/user_error.dart';
 import '../auth/token_storage.dart';
 import '../auth/device_identity.dart';
 
@@ -67,7 +68,7 @@ class ApiClient {
             await tokenStorage.clearAll();
             onUnauthorized?.call();
           }
-          return handler.next(error);
+          return handler.next(UserFacingDioException(error));
         },
       ),
     );

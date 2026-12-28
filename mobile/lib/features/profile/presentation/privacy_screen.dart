@@ -24,7 +24,7 @@ class PrivacyScreen extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         const Text(
-          'If you connect with a friend using an invite, both of you can see each other’s Walker label and qualifying-day count in the shared challenge. Remove the friend to end that access.',
+          'We use the email you enter to find your friend’s Stepsy account. A request shows your display name or Walker label. Accepted friends can see each other’s names or Walker labels and qualifying-day counts. Remove the friend to end that access.',
         ),
         const SizedBox(height: 16),
         const Text(
@@ -32,7 +32,7 @@ class PrivacyScreen extends StatelessWidget {
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         const Text(
-          'We store your account email, country, timezone, points and voucher transactions, and support messages. Google provides optional sign-in. Our hosting provider runs the backend, and Supabase stores application data.',
+          'We store your account email, display name if set, country, timezone, points and voucher transactions, and support messages. Google provides optional sign-in. Our hosting provider runs the backend, and Supabase stores application data.',
         ),
         const SizedBox(height: 16),
         const Text(

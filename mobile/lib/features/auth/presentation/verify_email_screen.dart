@@ -87,7 +87,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
             const SizedBox(height: 16),
             Text(
               state.errorMessage!,
-              style: const TextStyle(color: AppTheme.destructive),
+              style: TextStyle(color: AppTheme.of(context).destructive),
             ),
           ],
           const SizedBox(height: 24),

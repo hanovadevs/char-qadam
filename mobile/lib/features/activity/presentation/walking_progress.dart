@@ -89,7 +89,9 @@ class _WalkingProgressState extends State<WalkingProgress>
             const SizedBox(height: 8),
             Text(
               'A little walk. A little win.',
-              style: AppTheme.captionStyle.copyWith(color: AppTheme.onDeep),
+              style: AppTheme.of(
+                context,
+              ).captionStyle.copyWith(color: AppTheme.of(context).onDeep),
             ),
             const SizedBox(height: 12),
             SizedBox(
@@ -98,8 +100,8 @@ class _WalkingProgressState extends State<WalkingProgress>
                 fit: BoxFit.scaleDown,
                 child: Text(
                   number.format(widget.steps),
-                  style: AppTheme.heroNumeralStyle.copyWith(
-                    color: AppTheme.surface,
+                  style: AppTheme.of(context).heroNumeralStyle.copyWith(
+                    color: AppTheme.of(context).surface,
                     fontSize: 64,
                   ),
                 ),
@@ -107,7 +109,9 @@ class _WalkingProgressState extends State<WalkingProgress>
             ),
             Text(
               'steps today',
-              style: AppTheme.captionStyle.copyWith(color: AppTheme.onDeep),
+              style: AppTheme.of(
+                context,
+              ).captionStyle.copyWith(color: AppTheme.of(context).onDeep),
             ),
             const SizedBox(height: 8),
             RepaintBoundary(
@@ -121,6 +125,7 @@ class _WalkingProgressState extends State<WalkingProgress>
                   builder: (context, value, child) => CustomPaint(
                     key: const ValueKey('walking-journey-canvas'),
                     painter: _JourneyPainter(
+                      palette: AppTheme.of(context),
                       progress: value,
                       phase: _walk,
                       moving: _moving,
@@ -134,14 +139,16 @@ class _WalkingProgressState extends State<WalkingProgress>
                 Expanded(
                   child: Text(
                     'Start',
-                    style: AppTheme.captionStyle.copyWith(
-                      color: AppTheme.onDeep,
-                    ),
+                    style: AppTheme.of(
+                      context,
+                    ).captionStyle.copyWith(color: AppTheme.of(context).onDeep),
                   ),
                 ),
                 Text(
                   '${number.format(widget.goal)} steps',
-                  style: AppTheme.captionStyle.copyWith(color: AppTheme.onDeep),
+                  style: AppTheme.of(
+                    context,
+                  ).captionStyle.copyWith(color: AppTheme.of(context).onDeep),
                 ),
               ],
             ),
@@ -153,10 +160,12 @@ class _WalkingProgressState extends State<WalkingProgress>
 }
 
 class _JourneyPainter extends CustomPainter {
+  final AppPalette palette;
   final double progress;
   final Animation<double> phase;
   final bool moving;
   _JourneyPainter({
+    required this.palette,
     required this.progress,
     required this.phase,
     required this.moving,
@@ -173,11 +182,11 @@ class _JourneyPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 8
       ..strokeCap = StrokeCap.round
-      ..color = AppTheme.onDeep.withValues(alpha: .15);
+      ..color = palette.onDeep.withValues(alpha: .15);
     canvas.drawPath(path, stroke);
     stroke
       ..strokeWidth = 2
-      ..color = AppTheme.onDeep.withValues(alpha: .45);
+      ..color = palette.onDeep.withValues(alpha: .45);
     for (double offset = 0; offset < metric.length; offset += 14) {
       canvas.drawPath(
         metric.extractPath(offset, math.min(offset + 2, metric.length)),
@@ -187,7 +196,7 @@ class _JourneyPainter extends CustomPainter {
     if (progress > 0) {
       stroke
         ..strokeWidth = 8
-        ..color = AppTheme.accentBright;
+        ..color = palette.accentBright;
       canvas.drawPath(metric.extractPath(0, metric.length * progress), stroke);
     }
     for (final fraction in [0.0, .5, 1.0]) {
@@ -199,14 +208,14 @@ class _JourneyPainter extends CustomPainter {
         7,
         Paint()
           ..color = fraction <= progress
-              ? AppTheme.accentBright
-              : AppTheme.accentDeep,
+              ? palette.accentBright
+              : palette.accentDeep,
       );
-      canvas.drawCircle(point, 3, Paint()..color = AppTheme.onDeep);
+      canvas.drawCircle(point, 3, Paint()..color = palette.onDeep);
     }
     final finish = metric.getTangentForOffset(metric.length)!.position;
     final flagPaint = Paint()
-      ..color = AppTheme.onDeep
+      ..color = palette.onDeep
       ..strokeWidth = 2
       ..strokeCap = StrokeCap.round;
     canvas.drawLine(
@@ -220,14 +229,14 @@ class _JourneyPainter extends CustomPainter {
         ..lineTo(finish.dx + 14, finish.dy - 27)
         ..lineTo(finish.dx, finish.dy - 21)
         ..close(),
-      Paint()..color = AppTheme.accentBright,
+      Paint()..color = palette.accentBright,
     );
     final point = metric
         .getTangentForOffset(metric.length * progress)!
         .position;
     canvas.drawOval(
       Rect.fromCenter(center: point + const Offset(0, 4), width: 34, height: 7),
-      Paint()..color = AppTheme.inkPrimary.withValues(alpha: .25),
+      Paint()..color = palette.inkPrimary.withValues(alpha: .25),
     );
     canvas.save();
     canvas.translate(point.dx, point.dy - 2);
@@ -239,7 +248,7 @@ class _JourneyPainter extends CustomPainter {
     final swing = animated ? math.sin(cycle) : 0.0;
     final bob = animated ? -1.5 * math.sin(cycle * 2).abs() : 0.0;
     final outline = Paint()
-      ..color = AppTheme.inkPrimary
+      ..color = palette.inkPrimary
       ..strokeWidth = 2
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
@@ -249,7 +258,7 @@ class _JourneyPainter extends CustomPainter {
         from,
         to,
         Paint()
-          ..color = AppTheme.inkPrimary
+          ..color = palette.inkPrimary
           ..strokeWidth = width + 2
           ..strokeCap = StrokeCap.round,
       );
@@ -269,15 +278,15 @@ class _JourneyPainter extends CustomPainter {
       final shin = thigh - math.max(0.0, -amount) * .85;
       final knee = hip + Offset(math.sin(thigh), math.cos(thigh)) * 12;
       final foot = knee + Offset(math.sin(shin), math.cos(shin)) * 12;
-      capsule(hip, knee, far ? AppTheme.mintWash : AppTheme.onDeep, 8);
-      capsule(knee, foot, far ? AppTheme.mintWash : AppTheme.onDeep, 7);
+      capsule(hip, knee, far ? palette.mintWash : palette.onDeep, 8);
+      capsule(knee, foot, far ? palette.mintWash : palette.onDeep, 7);
       final shoe = RRect.fromRectAndRadius(
         Rect.fromLTWH(foot.dx - 4, foot.dy - 3, 14, 7),
         const Radius.circular(3),
       );
       canvas.drawRRect(
         shoe,
-        Paint()..color = far ? AppTheme.mintWash : AppTheme.surface,
+        Paint()..color = far ? palette.mintWash : palette.surface,
       );
       canvas.drawRRect(shoe, outline);
       canvas.drawLine(
@@ -298,7 +307,7 @@ class _JourneyPainter extends CustomPainter {
       capsule(
         shoulder,
         elbow,
-        far ? AppTheme.accentSolid : AppTheme.accentBright,
+        far ? palette.accentSolid : palette.accentBright,
         7,
       );
       capsule(elbow, hand, AppTheme.walkerSkin, 6);
@@ -312,13 +321,13 @@ class _JourneyPainter extends CustomPainter {
       ..lineTo(11, -28 + bob)
       ..quadraticBezierTo(0, -22 + bob, -11, -27 + bob)
       ..close();
-    canvas.drawPath(body, Paint()..color = AppTheme.accentBright);
+    canvas.drawPath(body, Paint()..color = palette.accentBright);
     canvas.drawPath(body, outline);
     canvas.drawLine(
       Offset(-5, -49 + bob),
       Offset(7, -29 + bob),
       Paint()
-        ..color = AppTheme.accentDeep
+        ..color = palette.accentDeep
         ..strokeWidth = 3
         ..strokeCap = StrokeCap.round,
     );
@@ -327,7 +336,7 @@ class _JourneyPainter extends CustomPainter {
         Rect.fromLTWH(-2, -37 + bob, 13, 9),
         const Radius.circular(3),
       ),
-      Paint()..color = AppTheme.accentDeep,
+      Paint()..color = palette.accentDeep,
     );
     leg(swing, false);
     arm(-swing, false);
@@ -350,7 +359,7 @@ class _JourneyPainter extends CustomPainter {
       math.pi * .75,
       false,
       Paint()
-        ..color = AppTheme.inkPrimary
+        ..color = palette.inkPrimary
         ..style = PaintingStyle.stroke
         ..strokeWidth = 5,
     );
@@ -359,23 +368,23 @@ class _JourneyPainter extends CustomPainter {
       ..quadraticBezierTo(-11, -83 + bob, 2, -80 + bob)
       ..quadraticBezierTo(11, -79 + bob, 12, -70 + bob)
       ..close();
-    canvas.drawPath(cap, Paint()..color = AppTheme.mintWash);
+    canvas.drawPath(cap, Paint()..color = palette.mintWash);
     canvas.drawPath(cap, outline);
     capsule(
       Offset(3, -70 + bob),
       Offset(16, -70 + bob),
-      AppTheme.accentBright,
+      palette.accentBright,
       4,
     );
     canvas.drawCircle(
       Offset(5, -65 + bob),
       1.4,
-      Paint()..color = AppTheme.inkPrimary,
+      Paint()..color = palette.inkPrimary,
     );
     canvas.drawCircle(
       Offset(11, -65 + bob),
       1.4,
-      Paint()..color = AppTheme.inkPrimary,
+      Paint()..color = palette.inkPrimary,
     );
     canvas.drawPath(
       Path()
@@ -387,6 +396,7 @@ class _JourneyPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _JourneyPainter oldDelegate) =>
+      oldDelegate.palette.dark != palette.dark ||
       oldDelegate.progress != progress ||
       oldDelegate.moving != moving ||
       oldDelegate.phase != phase;

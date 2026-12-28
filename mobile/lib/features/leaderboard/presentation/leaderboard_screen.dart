@@ -33,7 +33,9 @@ class LeaderboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(leaderboardProvider);
-    final visible = ref.watch(authStateProvider.select((auth) => auth.user?.leaderboardVisible));
+    final visible = ref.watch(
+      authStateProvider.select((auth) => auth.user?.leaderboardVisible),
+    );
     // A newly selected period must not display the previous period's rankings.
     final data = state.data?.scope == state.selectedScope ? state.data : null;
     final entries = (data?.rankings ?? const <LeaderboardEntryModel>[])
@@ -101,13 +103,13 @@ class LeaderboardScreen extends ConsumerWidget {
                         Expanded(
                           child: Text(
                             _periods[state.selectedScope]!,
-                            style: AppTheme.headlineStyle,
+                            style: AppTheme.of(context).headlineStyle,
                           ),
                         ),
                         if (data != null)
                           Text(
                             '${_number.format(data.totalParticipants)} walkers',
-                            style: AppTheme.captionStyle,
+                            style: AppTheme.of(context).captionStyle,
                           ),
                       ],
                     ),
@@ -168,7 +170,7 @@ class LeaderboardScreen extends ConsumerWidget {
                       ? 'Finding your place…'
                       : 'Every walk belongs here. Your pace, your progress.',
                   textAlign: TextAlign.center,
-                  style: AppTheme.captionStyle,
+                  style: AppTheme.of(context).captionStyle,
                 ),
               ),
             ),
@@ -183,25 +185,37 @@ class _LeaderboardVisibility extends ConsumerStatefulWidget {
   const _LeaderboardVisibility();
 
   @override
-  ConsumerState<_LeaderboardVisibility> createState() => _LeaderboardVisibilityState();
+  ConsumerState<_LeaderboardVisibility> createState() =>
+      _LeaderboardVisibilityState();
 }
 
-class _LeaderboardVisibilityState extends ConsumerState<_LeaderboardVisibility> {
+class _LeaderboardVisibilityState
+    extends ConsumerState<_LeaderboardVisibility> {
   bool _saving = false;
 
   Future<void> _update(String userId, bool visible) async {
     setState(() => _saving = true);
     try {
-      final updated = await ref.read(profileRepositoryProvider).updateProfile(leaderboardVisible: visible);
+      final updated = await ref
+          .read(profileRepositoryProvider)
+          .updateProfile(leaderboardVisible: visible);
       if (!mounted) return;
       if (updated.id != userId || updated.leaderboardVisible != visible) {
         throw StateError('Visibility change was not confirmed');
       }
-      await ref.read(authStateProvider.notifier).rememberLeaderboardVisibility(userId, visible);
+      await ref
+          .read(authStateProvider.notifier)
+          .rememberLeaderboardVisibility(userId, visible);
       if (mounted) await ref.read(leaderboardProvider.notifier).refresh();
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not confirm your leaderboard setting. Refresh and try again.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not confirm your leaderboard setting. Refresh and try again.',
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -216,7 +230,9 @@ class _LeaderboardVisibilityState extends ConsumerState<_LeaderboardVisibility> 
     return SwitchListTile(
       contentPadding: EdgeInsets.zero,
       title: const Text('Show me on the leaderboard'),
-      subtitle: const Text('Share your Walker label, country, steps and points with other signed-in users.'),
+      subtitle: const Text(
+        'Share your Walker label, country, steps and points with other signed-in users.',
+      ),
       value: visible,
       onChanged: _saving ? null : (value) => _update(user.id, value),
     );
@@ -241,7 +257,7 @@ class _ScopePicker extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: AppTheme.sageWash,
+          color: AppTheme.of(context).sageWash,
           borderRadius: BorderRadius.circular(30),
         ),
         child: Row(
@@ -256,10 +272,10 @@ class _ScopePicker extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       minimumSize: const Size(48, 48),
                       foregroundColor: selected == entry.key
-                          ? AppTheme.onDeep
-                          : AppTheme.inkSecondary,
+                          ? AppTheme.of(context).onDeep
+                          : AppTheme.of(context).inkSecondary,
                       backgroundColor: selected == entry.key
-                          ? AppTheme.accentSolid
+                          ? AppTheme.of(context).accentSolid
                           : Colors.transparent,
                     ),
                     child: Text(entry.value, textAlign: TextAlign.center),
@@ -277,7 +293,7 @@ class _AchievementHeader extends StatelessWidget {
   const _AchievementHeader();
   @override
   Widget build(BuildContext context) => SurfaceCard(
-    color: AppTheme.sageWash,
+    color: AppTheme.of(context).sageWash,
     padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
     child: Row(
       children: [
@@ -287,26 +303,26 @@ class _AchievementHeader extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.emoji_events_outlined,
-                    color: AppTheme.accentDeep,
+                    color: AppTheme.of(context).accentDeep,
                     size: 19,
                   ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       'Small steps. Big heart.',
-                      style: AppTheme.captionStyle.copyWith(
-                        color: AppTheme.accentDeep,
+                      style: AppTheme.of(context).captionStyle.copyWith(
+                        color: AppTheme.of(context).accentDeep,
                       ),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 'Every walk\nadds up.',
-                style: AppTheme.largeTitleStyle,
+                style: AppTheme.of(context).largeTitleStyle,
               ),
             ],
           ),
@@ -330,15 +346,15 @@ class _YourPlace extends StatelessWidget {
   Widget build(BuildContext context) {
     final you = ranking;
     if (you == null || you.rank <= 0) {
-      return const SurfaceCard(
+      return SurfaceCard(
         child: Row(
           children: [
-            Icon(Icons.flag_outlined, color: AppTheme.accentSolid),
+            Icon(Icons.flag_outlined, color: AppTheme.of(context).accentSolid),
             SizedBox(width: 12),
             Expanded(
               child: Text(
                 'Your place is waiting. Sync your next walk to join in.',
-                style: AppTheme.bodyStyle,
+                style: AppTheme.of(context).bodyStyle,
               ),
             ),
           ],
@@ -359,7 +375,7 @@ class _YourPlace extends StatelessWidget {
       container: true,
       label: 'Your rank ${you.rank}',
       child: SurfaceCard(
-        color: AppTheme.peachWash.withValues(alpha: .60),
+        color: AppTheme.of(context).peachWash.withValues(alpha: .60),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -372,12 +388,12 @@ class _YourPlace extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(label, style: AppTheme.captionStyle),
+                    Text(label, style: AppTheme.of(context).captionStyle),
                     Text(
                       '#${_number.format(you.rank)}',
-                      style: AppTheme.heroNumeralStyle.copyWith(
+                      style: AppTheme.of(context).heroNumeralStyle.copyWith(
                         fontSize: 44,
-                        color: AppTheme.accentDeep,
+                        color: AppTheme.of(context).accentDeep,
                       ),
                     ),
                   ],
@@ -387,21 +403,21 @@ class _YourPlace extends StatelessWidget {
                   children: [
                     Text(
                       '${_number.format(you.totalSteps)} steps',
-                      style: AppTheme.headlineStyle.copyWith(
-                        fontFeatures: AppTheme.tabular,
-                      ),
+                      style: AppTheme.of(
+                        context,
+                      ).headlineStyle.copyWith(fontFeatures: AppTheme.tabular),
                     ),
                     Text(
                       '${_number.format(you.pointsEarned)} points earned',
-                      style: AppTheme.captionStyle,
+                      style: AppTheme.of(context).captionStyle,
                     ),
                     if (you.percentile > 0 &&
                         you.percentile <= 100 &&
                         participants > 1)
                       Text(
                         'Top ${NumberFormat('0.#').format(you.percentile)}%',
-                        style: AppTheme.captionStyle.copyWith(
-                          color: AppTheme.accentDeep,
+                        style: AppTheme.of(context).captionStyle.copyWith(
+                          color: AppTheme.of(context).accentDeep,
                         ),
                       ),
                   ],
@@ -415,14 +431,14 @@ class _YourPlace extends StatelessWidget {
                 child: LinearProgressIndicator(
                   value: (you.totalSteps / (ahead.totalSteps + 1)).clamp(0, 1),
                   minHeight: 5,
-                  backgroundColor: AppTheme.surface,
-                  color: AppTheme.accentSolid,
+                  backgroundColor: AppTheme.of(context).surface,
+                  color: AppTheme.of(context).accentSolid,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 '${_number.format(ahead.totalSteps - you.totalSteps + 1)} more synced steps to pass #${ahead.rank}',
-                style: AppTheme.captionStyle,
+                style: AppTheme.of(context).captionStyle,
               ),
             ],
           ],
@@ -491,12 +507,12 @@ class _PodiumPlace extends StatelessWidget {
       child: Column(
         children: [
           if (first)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(bottom: 6),
               child: Icon(
                 Icons.emoji_events_rounded,
                 size: 25,
-                color: AppTheme.accentAmber,
+                color: AppTheme.of(context).accentAmber,
               ),
             ),
           _Medal(rank: entry.rank, size: first ? 72 : 60),
@@ -508,10 +524,9 @@ class _PodiumPlace extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: AppTheme.bodyStyle.copyWith(
-              fontWeight: FontWeight.w800,
-              height: 1.25,
-            ),
+            style: AppTheme.of(
+              context,
+            ).bodyStyle.copyWith(fontWeight: FontWeight.w800, height: 1.25),
           ),
           const SizedBox(height: 10),
           Container(
@@ -530,16 +545,16 @@ class _PodiumPlace extends StatelessWidget {
               color: first
                   ? _gold
                   : entry.rank == 2
-                  ? AppTheme.sageWash
-                  : AppTheme.peachWash,
+                  ? AppTheme.of(context).sageWash
+                  : AppTheme.of(context).peachWash,
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(18),
                 bottom: Radius.circular(7),
               ),
               border: Border.all(
                 color: first
-                    ? AppTheme.accentAmber.withValues(alpha: .25)
-                    : AppTheme.hairline,
+                    ? AppTheme.of(context).accentAmber.withValues(alpha: .25)
+                    : AppTheme.of(context).hairline,
               ),
             ),
             child: Column(
@@ -548,18 +563,18 @@ class _PodiumPlace extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   child: Text(
                     _number.format(entry.totalSteps),
-                    style: AppTheme.headlineStyle.copyWith(
+                    style: AppTheme.of(context).headlineStyle.copyWith(
                       fontFeatures: AppTheme.tabular,
                       fontSize: 20,
                     ),
                   ),
                 ),
-                const Text('steps', style: AppTheme.captionStyle),
+                Text('steps', style: AppTheme.of(context).captionStyle),
                 const SizedBox(height: 8),
                 Text(
                   '${_number.format(entry.pointsEarned)} pts',
-                  style: AppTheme.captionStyle.copyWith(
-                    color: AppTheme.accentDeep,
+                  style: AppTheme.of(context).captionStyle.copyWith(
+                    color: AppTheme.of(context).accentDeep,
                   ),
                 ),
               ],
@@ -577,7 +592,9 @@ class _WalkerRow extends StatelessWidget {
   const _WalkerRow({required this.entry, this.medal = false});
   @override
   Widget build(BuildContext context) => SurfaceCard(
-    color: entry.isCurrentUser ? AppTheme.sageWash : AppTheme.surface,
+    color: entry.isCurrentUser
+        ? AppTheme.of(context).sageWash
+        : AppTheme.of(context).surface,
     padding: const EdgeInsets.all(14),
     child: Row(
       children: [
@@ -588,9 +605,9 @@ class _WalkerRow extends StatelessWidget {
             width: 40,
             child: Text(
               '#${entry.rank}',
-              style: AppTheme.headlineStyle.copyWith(
-                color: AppTheme.accentSolid,
-              ),
+              style: AppTheme.of(
+                context,
+              ).headlineStyle.copyWith(color: AppTheme.of(context).accentSolid),
             ),
           ),
         const SizedBox(width: 12),
@@ -604,14 +621,14 @@ class _WalkerRow extends StatelessWidget {
                   entry.displayName,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTheme.headlineStyle,
+                  style: AppTheme.of(context).headlineStyle,
                 ),
               ),
               if (entry.isCurrentUser)
                 Text(
                   'You',
-                  style: AppTheme.captionStyle.copyWith(
-                    color: AppTheme.accentDeep,
+                  style: AppTheme.of(context).captionStyle.copyWith(
+                    color: AppTheme.of(context).accentDeep,
                   ),
                 ),
               const SizedBox(height: 4),
@@ -621,13 +638,13 @@ class _WalkerRow extends StatelessWidget {
                 children: [
                   Text(
                     '${_number.format(entry.totalSteps)} steps',
-                    style: AppTheme.bodyStyle.copyWith(
-                      fontFeatures: AppTheme.tabular,
-                    ),
+                    style: AppTheme.of(
+                      context,
+                    ).bodyStyle.copyWith(fontFeatures: AppTheme.tabular),
                   ),
                   Text(
                     '${_number.format(entry.pointsEarned)} pts',
-                    style: AppTheme.captionStyle,
+                    style: AppTheme.of(context).captionStyle,
                   ),
                 ],
               ),
@@ -647,7 +664,7 @@ class _Medal extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     label: 'Rank $rank',
     child: CustomPaint(
-      painter: _LaurelPainter(),
+      painter: _LaurelPainter(AppTheme.of(context).accentSolid),
       child: SizedBox(
         width: size,
         height: size,
@@ -658,18 +675,18 @@ class _Medal extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: rank == 1 ? _gold : AppTheme.surfaceMuted,
+              color: rank == 1 ? _gold : AppTheme.of(context).surfaceMuted,
               border: Border.all(
                 color: rank == 1
-                    ? AppTheme.accentAmber.withValues(alpha: .45)
-                    : AppTheme.hairline,
+                    ? AppTheme.of(context).accentAmber.withValues(alpha: .45)
+                    : AppTheme.of(context).hairline,
               ),
             ),
             child: Text(
               '$rank',
-              style: AppTheme.titleStyle.copyWith(
+              style: AppTheme.of(context).titleStyle.copyWith(
                 fontSize: size * .33,
-                color: AppTheme.accentDeep,
+                color: AppTheme.of(context).accentDeep,
               ),
             ),
           ),
@@ -680,9 +697,11 @@ class _Medal extends StatelessWidget {
 }
 
 class _LaurelPainter extends CustomPainter {
+  final Color color;
+  _LaurelPainter(this.color);
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = AppTheme.accentSolid.withValues(alpha: .65);
+    final paint = Paint()..color = color.withValues(alpha: .65);
     for (final side in [-1, 1]) {
       for (var i = 0; i < 5; i++) {
         final t = (.28 + i * .14) * math.pi;
@@ -707,5 +726,5 @@ class _LaurelPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_LaurelPainter oldDelegate) => false;
+  bool shouldRepaint(_LaurelPainter oldDelegate) => oldDelegate.color != color;
 }

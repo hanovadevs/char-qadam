@@ -45,14 +45,14 @@ class _ExperienceSheetState extends ConsumerState<_ExperienceSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
                 Companion(size: 64),
                 SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     'Your pace, your way.',
-                    style: AppTheme.titleStyle,
+                    style: AppTheme.of(context).titleStyle,
                   ),
                 ),
               ],
@@ -67,9 +67,9 @@ class _ExperienceSheetState extends ConsumerState<_ExperienceSheet> {
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               '1,000–50,000 steps. This personal goal does not change point earnings or the streak rule.',
-              style: AppTheme.captionStyle,
+              style: AppTheme.of(context).captionStyle,
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -92,9 +92,9 @@ class _ExperienceSheetState extends ConsumerState<_ExperienceSheet> {
                   ? (v) => ref.read(experienceProvider.notifier).update(tips: v)
                   : null,
             ),
-            const Text(
+            Text(
               'Goals and companion preferences are saved for your account on this phone.',
-              style: AppTheme.captionStyle,
+              style: AppTheme.of(context).captionStyle,
             ),
             const SizedBox(height: 16),
             SizedBox(

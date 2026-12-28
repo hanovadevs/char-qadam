@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import '../../core/services/cache_service.dart';
 import '../api/api_client.dart';
 import '../models/activity_models.dart';
@@ -56,7 +57,9 @@ class ActivityRepository {
           'sync_key': syncKey,
         },
       );
-      await cacheService.cacheData('activity_today', response.data);
+      if (localDate == DateFormat('yyyy-MM-dd').format(DateTime.now())) {
+        await cacheService.cacheData('activity_today', response.data);
+      }
       return SyncResponse.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
       final detail =

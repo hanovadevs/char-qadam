@@ -18,10 +18,14 @@ class MerchantRepository {
       final options = partnerApiKey != null && partnerApiKey.isNotEmpty
           ? Options(headers: {'X-Partner-Key': partnerApiKey})
           : null;
-      final response = await apiClient.get('/partner/v1/info', options: options);
+      final response = await apiClient.get(
+        '/partner/v1/info',
+        options: options,
+      );
       return PartnerInfoModel.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
-      final msg = e.response?.data?['detail'] ?? 'Failed to load merchant store info';
+      final msg =
+          e.response?.data?['detail'] ?? 'Failed to load merchant store info';
       throw Exception(msg);
     }
   }
@@ -39,7 +43,9 @@ class MerchantRepository {
         data: {'token': codeOrToken.trim()},
         options: options,
       );
-      return VoucherValidationModel.fromJson(response.data as Map<String, dynamic>);
+      return VoucherValidationModel.fromJson(
+        response.data as Map<String, dynamic>,
+      );
     } on DioException catch (e) {
       final msg = e.response?.data?['detail'] ?? 'Voucher validation failed';
       throw Exception(msg);
@@ -66,24 +72,35 @@ class MerchantRepository {
         },
         options: options,
       );
-      return PartnerRedemptionResultModel.fromJson(response.data as Map<String, dynamic>);
+      return PartnerRedemptionResultModel.fromJson(
+        response.data as Map<String, dynamic>,
+      );
     } on DioException catch (e) {
       final msg = e.response?.data?['detail'] ?? 'Voucher redemption failed';
       throw Exception(msg);
     }
   }
 
-  Future<List<RedemptionHistoryItemModel>> getRedemptions({String? partnerApiKey}) async {
+  Future<List<RedemptionHistoryItemModel>> getRedemptions({
+    String? partnerApiKey,
+  }) async {
     try {
       final options = partnerApiKey != null && partnerApiKey.isNotEmpty
           ? Options(headers: {'X-Partner-Key': partnerApiKey})
           : null;
-      final response = await apiClient.get('/partner/v1/redemptions', options: options);
+      final response = await apiClient.get(
+        '/partner/v1/redemptions',
+        options: options,
+      );
       return (response.data as List<dynamic>)
-          .map((e) => RedemptionHistoryItemModel.fromJson(e as Map<String, dynamic>))
+          .map(
+            (e) =>
+                RedemptionHistoryItemModel.fromJson(e as Map<String, dynamic>),
+          )
           .toList();
     } on DioException catch (e) {
-      final msg = e.response?.data?['detail'] ?? 'Failed to load redemption history';
+      final msg =
+          e.response?.data?['detail'] ?? 'Failed to load redemption history';
       throw Exception(msg);
     }
   }

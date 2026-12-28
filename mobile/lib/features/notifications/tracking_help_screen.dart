@@ -17,14 +17,20 @@ class TrackingHelpScreen extends ConsumerWidget {
     body: ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
       children: [
-        const Text('Let’s get you counting.', style: AppTheme.largeTitleStyle),
-        const SizedBox(height: 12),
-        const Text(
-          'Your saved steps, points and rewards stay with your account. Opening this guide never resumes an intentional pause.',
-          style: AppTheme.bodyStyle,
+        Text(
+          'Let’s get you counting.',
+          style: AppTheme.of(context).largeTitleStyle,
         ),
         const SizedBox(height: 12),
-        const SurfaceCard(color: AppTheme.sageWash, child: TrackingControls()),
+        Text(
+          'Your saved steps, points and rewards stay with your account. Opening this guide never resumes an intentional pause.',
+          style: AppTheme.of(context).bodyStyle,
+        ),
+        const SizedBox(height: 12),
+        SurfaceCard(
+          color: AppTheme.of(context).sageWash,
+          child: TrackingControls(),
+        ),
         const SectionHeading('Check these settings'),
         _HelpStep(
           '1',
@@ -60,9 +66,9 @@ class TrackingHelpScreen extends ConsumerWidget {
           onTap: openAppSettings,
         ),
         const SizedBox(height: 12),
-        const Text(
+        Text(
           'After changing settings, return here and use Resume tracking if needed. Walk a few steps to check the live count. Paused walking is not added back on resume.',
-          style: AppTheme.captionStyle,
+          style: AppTheme.of(context).captionStyle,
         ),
       ],
     ),
@@ -86,9 +92,9 @@ class _HelpStep extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('$number. $title', style: AppTheme.headlineStyle),
+          Text('$number. $title', style: AppTheme.of(context).headlineStyle),
           const SizedBox(height: 8),
-          Text(detail, style: AppTheme.bodyStyle),
+          Text(detail, style: AppTheme.of(context).bodyStyle),
           TextButton(
             onPressed: () async {
               try {

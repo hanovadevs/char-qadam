@@ -143,7 +143,7 @@ class _WalkLogScreenState extends ConsumerState<WalkLogScreen> {
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
             children: [
               SurfaceCard(
-                color: AppTheme.peachWash,
+                color: AppTheme.of(context).peachWash,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -153,7 +153,7 @@ class _WalkLogScreenState extends ConsumerState<WalkLogScreen> {
                           : (walk.recording
                                 ? 'Walk in progress'
                                 : 'Walk paused'),
-                      style: AppTheme.titleStyle,
+                      style: AppTheme.of(context).titleStyle,
                     ),
                     const SizedBox(height: 8),
                     if (walk == null)
@@ -234,7 +234,7 @@ class _WalkLogScreenState extends ConsumerState<WalkLogScreen> {
               const SizedBox(height: 16),
               _challenge(log),
               const SizedBox(height: 24),
-              const Text('Saved walks', style: AppTheme.titleStyle),
+              Text('Saved walks', style: AppTheme.of(context).titleStyle),
               if (best != null)
                 Text(
                   'Personal best · ${NumberFormat.decimalPattern().format(best.steps)} steps in one walk',
@@ -290,7 +290,10 @@ class _WalkLogScreenState extends ConsumerState<WalkLogScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('7-day walking challenge', style: AppTheme.headlineStyle),
+          Text(
+            '7-day walking challenge',
+            style: AppTheme.of(context).headlineStyle,
+          ),
           const SizedBox(height: 6),
           const Text(
             'Save a walk of at least 100 steps on 5 different days in one week.',
@@ -390,17 +393,20 @@ class _WalkSummaryState extends State<_WalkSummary> {
           RepaintBoundary(
             key: _cardKey,
             child: ColoredBox(
-              color: AppTheme.peachWash,
+              color: AppTheme.of(context).peachWash,
               child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('My Stepsy walk', style: AppTheme.titleStyle),
+                    Text(
+                      'My Stepsy walk',
+                      style: AppTheme.of(context).titleStyle,
+                    ),
                     const SizedBox(height: 12),
                     Text(
                       '${NumberFormat.decimalPattern().format(walk.steps)} steps',
-                      style: AppTheme.headlineStyle,
+                      style: AppTheme.of(context).headlineStyle,
                     ),
                     Text(
                       '${_duration(walk.elapsed)} · ${walk.estimateKilometers.toStringAsFixed(2)} km estimated',

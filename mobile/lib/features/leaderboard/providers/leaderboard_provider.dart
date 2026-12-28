@@ -1,3 +1,4 @@
+import '../../../core/services/user_error.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/leaderboard/leaderboard_repository.dart';
 import '../../../data/models/leaderboard_models.dart';
@@ -62,7 +63,7 @@ class LeaderboardNotifier extends StateNotifier<LeaderboardState> {
       );
     } catch (e) {
       if (!mounted || request != _request) return;
-      final msg = e.toString().replaceAll('Exception: ', '');
+      final msg = userError(e);
       state = state.copyWith(isLoading: false, errorMessage: msg);
     }
   }

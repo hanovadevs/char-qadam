@@ -1,3 +1,4 @@
+import '../../../core/services/user_error.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../data/models/offer_models.dart';
@@ -99,7 +100,7 @@ class RewardsNotifier extends StateNotifier<RewardsState> {
       );
     } catch (e) {
       if (!mounted) return;
-      final msg = e.toString().replaceAll('Exception: ', '');
+      final msg = userError(e);
       state = state.copyWith(isLoading: false, errorMessage: msg);
     }
   }
@@ -142,7 +143,7 @@ class RewardsNotifier extends StateNotifier<RewardsState> {
       return result;
     } catch (e) {
       if (!mounted) return null;
-      final msg = e.toString().replaceAll('Exception: ', '');
+      final msg = userError(e);
       var pending = state.pendingPurchases;
       try {
         pending = await rewardsRepository.pendingPurchases();

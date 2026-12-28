@@ -18,11 +18,7 @@ class PartnerInfoModel {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'partner_id': partnerId,
-      'name': name,
-      'status': status,
-    };
+    return {'partner_id': partnerId, 'name': name, 'status': status};
   }
 }
 

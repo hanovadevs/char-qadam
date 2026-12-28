@@ -151,12 +151,12 @@ class _MerchantLedgersScreenState extends ConsumerState<MerchantLedgersScreen> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Text(
+          Text(
             'Your store, on record.',
             style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w800,
-              color: AppTheme.inkPrimary,
+              color: AppTheme.of(context).inkPrimary,
             ),
           ),
           const SizedBox(height: 8),
@@ -199,9 +199,12 @@ class _MerchantLedgersScreenState extends ConsumerState<MerchantLedgersScreen> {
                   },
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Weeks run Monday–Sunday. Current periods include activity recorded when you generate the report.',
-            style: TextStyle(fontSize: 12, color: AppTheme.inkSecondary),
+            style: TextStyle(
+              fontSize: 12,
+              color: AppTheme.of(context).inkSecondary,
+            ),
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
@@ -217,7 +220,10 @@ class _MerchantLedgersScreenState extends ConsumerState<MerchantLedgersScreen> {
           ),
           if (_error != null) ...[
             const SizedBox(height: 16),
-            Text(_error!, style: const TextStyle(color: AppTheme.destructive)),
+            Text(
+              _error!,
+              style: TextStyle(color: AppTheme.of(context).destructive),
+            ),
             TextButton(
               onPressed: _busy ? null : _load,
               child: const Text('Reload history'),
@@ -261,16 +267,16 @@ class _MerchantLedgersScreenState extends ConsumerState<MerchantLedgersScreen> {
                     Text('${report.startsOn} – ${report.endsOn}'),
                     Text(
                       '${report.rowCount} redemptions · Fixed discounts: PKR ${report.fixedDiscountTotal}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppTheme.inkSecondary,
+                        color: AppTheme.of(context).inkSecondary,
                       ),
                     ),
                     Text(
                       'Generated ${DateFormat('d MMM yyyy, h:mm a').format(report.createdAt.toUtc().add(const Duration(hours: 5)))} PKT',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppTheme.inkSecondary,
+                        color: AppTheme.of(context).inkSecondary,
                       ),
                     ),
                     TextButton.icon(

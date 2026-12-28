@@ -1,3 +1,4 @@
+import '../../../core/services/user_error.dart';
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
@@ -8,6 +9,7 @@ import '../../../core/services/notification_service.dart';
 
 import '../../../data/activity/activity_repository.dart';
 import '../../../data/activity/health_service.dart';
+import '../../../data/activity/local_step_history.dart';
 import '../../../data/models/activity_models.dart';
 import '../../points/providers/points_provider.dart';
 import '../../../core/services/background_sync_service.dart';
@@ -90,17 +92,13 @@ final activityProvider = StateNotifierProvider<ActivityNotifier, ActivityState>(
   (ref) {
     final healthService = ref.watch(healthServiceProvider);
     final activityRepository = ref.watch(activityRepositoryProvider);
-    final authenticated = ref.watch(
-      authStateProvider.select(
-        (state) =>
-            state.status == AuthStatus.authenticated &&
-            state.user?.isMerchant != true,
-      ),
-    );
+    final account = ref.watch(authStateProvider.select((state) => state.user));
+    final authenticated = account != null && !account.isMerchant;
     if (authenticated) unawaited(BackgroundSyncService.initialize());
     return ActivityNotifier(
       healthService: healthService,
       activityRepository: activityRepository,
+      accountId: authenticated ? account.id : null,
       onPointsChanged: () =>
           unawaited(ref.read(pointsProvider.notifier).refreshAfterMutation()),
       autoStart: authenticated,
@@ -111,6 +109,7 @@ final activityProvider = StateNotifierProvider<ActivityNotifier, ActivityState>(
 class ActivityNotifier extends StateNotifier<ActivityState> {
   final HealthService healthService;
   final ActivityRepository activityRepository;
+  final String? accountId;
   final DateTime Function() now;
   final void Function()? onPointsChanged;
   final _uuid = const Uuid();
@@ -125,10 +124,12 @@ class ActivityNotifier extends StateNotifier<ActivityState> {
   DateTime? _lastHistoryAt;
   Future<void>? _historyInFlight;
   bool _restored = false;
+  bool _flushingLocalHistory = false;
 
   ActivityNotifier({
     required this.healthService,
     required this.activityRepository,
+    this.accountId,
     DateTime Function()? clock,
     this.onPointsChanged,
     bool autoStart = true,
@@ -207,6 +208,9 @@ class ActivityNotifier extends StateNotifier<ActivityState> {
       if (!_restored) {
         _restored = true;
         try {
+          if (accountId != null) {
+            await LocalStepHistory.activate(accountId!, now: now());
+          }
           final cached = await activityRepository.getCachedTodaySummary();
           if (!mounted) return;
           if (cached != null && cached.localDate == date && _day == date) {
@@ -220,6 +224,14 @@ class ActivityNotifier extends StateNotifier<ActivityState> {
             );
           }
         } catch (_) {}
+      }
+      if (accountId != null) {
+        final local = await LocalStepHistory.read(accountId!, now: now());
+        if (!mounted || _day != date) return;
+        final saved = local[date] ?? 0;
+        if (saved > state.todaySteps) {
+          state = state.copyWith(todaySteps: saved, hasStepSnapshot: true);
+        }
       }
       if (!_permissionsRequested || (force && !state.hasPermission)) {
         _permissionsRequested = true;
@@ -237,14 +249,20 @@ class ActivityNotifier extends StateNotifier<ActivityState> {
             ? max(state.serverSteps, max(state.todaySteps, steps))
             : null,
       );
+      if (accountId != null) {
+        final local = await LocalStepHistory.read(accountId!, now: now());
+        if (!mounted || _day != date) return;
+        final localToday = local[date] ?? 0;
+        if (localToday > state.todaySteps) {
+          state = state.copyWith(todaySteps: localToday, hasStepSnapshot: true);
+        }
+      }
       // Even a zero-step sync restores today's server count and balance after
       // reopening; it does not mint points or invent missing sensor readings.
       await _send(steps: state.todaySteps, source: 'health', date: date);
     } catch (e) {
       if (mounted) {
-        state = state.copyWith(
-          errorMessage: e.toString().replaceAll('Exception: ', ''),
-        );
+        state = state.copyWith(errorMessage: userError(e));
       }
     } finally {
       _requestInFlight = false;
@@ -338,6 +356,9 @@ class ActivityNotifier extends StateNotifier<ActivityState> {
           ),
         );
       }
+      if (accountId != null && date == _today()) {
+        unawaited(_flushLocalHistory());
+      }
       // History is supplementary: it must not hold the sync lock/spinner or
       // download lifetime history again for every sensor sync.
       if (_lastHistoryAt == null ||
@@ -349,11 +370,42 @@ class ActivityNotifier extends StateNotifier<ActivityState> {
       return true;
     } catch (e) {
       if (mounted && date == _day) {
-        state = state.copyWith(
-          errorMessage: e.toString().replaceAll('Exception: ', ''),
-        );
+        state = state.copyWith(errorMessage: userError(e));
       }
       return false;
+    }
+  }
+
+  Future<void> _flushLocalHistory() async {
+    if (_flushingLocalHistory || accountId == null || !mounted) return;
+    _flushingLocalHistory = true;
+    var synced = false;
+    try {
+      final local = await LocalStepHistory.pending(accountId!, now: now());
+      for (final entry
+          in local.entries.toList()..sort((a, b) => a.key.compareTo(b.key))) {
+        if (!mounted || accountId == null || entry.key == _today()) continue;
+        try {
+          await activityRepository.syncActivity(
+            localDate: entry.key,
+            eligibleSteps: entry.value,
+            source: 'health',
+            syncKey: _uuid.v4(),
+          );
+          await LocalStepHistory.acknowledge(
+            accountId!,
+            entry.key,
+            entry.value,
+          );
+          synced = true;
+        } catch (_) {
+          // A later online foreground/background run retries this saved day.
+          break;
+        }
+      }
+    } finally {
+      _flushingLocalHistory = false;
+      if (synced) onPointsChanged?.call();
     }
   }
 
@@ -401,18 +453,65 @@ class ActivityNotifier extends StateNotifier<ActivityState> {
       // Streaks are independent of the visible filter and missing dates break them.
       if (!mounted || request != _historyRequest) return;
       _lastHistoryAt = now();
+      final local = accountId == null
+          ? const <String, int>{}
+          : await LocalStepHistory.read(accountId!, now: now());
+      final merged = _withLocalDays(history, local);
       state = state.copyWith(
-        history: history,
+        history: merged,
         currentStreakDays: countStreak((streakHistory ?? history).days, now()),
         errorMessage: state.errorMessage,
       );
     } catch (e) {
       if (mounted && request == _historyRequest) {
+        final local = accountId == null
+            ? const <String, int>{}
+            : await LocalStepHistory.read(accountId!, now: now());
+        final current =
+            state.history ??
+            ActivityRangeModel(range: range, totalSteps: 0, days: const []);
         state = state.copyWith(
-          errorMessage: e.toString().replaceAll('Exception: ', ''),
+          history: _withLocalDays(current, local),
+          errorMessage: userError(e),
         );
       }
     }
+  }
+
+  ActivityRangeModel _withLocalDays(
+    ActivityRangeModel remote,
+    Map<String, int> local,
+  ) {
+    if (local.isEmpty) return remote;
+    final days = {for (final item in remote.days) item.date: item};
+    final span = switch (remote.range) {
+      'today' => 0,
+      'week' => 6,
+      'month' => 29,
+      _ => 36500,
+    };
+    final current = now();
+    final cutoff = LocalStepHistory.dateKey(
+      DateTime(current.year, current.month, current.day - span),
+    );
+    for (final entry in local.entries) {
+      if (entry.key.compareTo(cutoff) < 0) continue;
+      final existing = days[entry.key];
+      if (existing == null || entry.value > existing.eligibleSteps) {
+        days[entry.key] = ActivityPeriodModel(
+          date: entry.key,
+          eligibleSteps: entry.value,
+          source: existing?.source ?? 'device',
+        );
+      }
+    }
+    final sorted = days.values.toList()
+      ..sort((a, b) => a.date.compareTo(b.date));
+    return ActivityRangeModel(
+      range: remote.range,
+      totalSteps: sorted.fold(0, (sum, day) => sum + day.eligibleSteps),
+      days: sorted,
+    );
   }
 
   static int countStreak(List<ActivityPeriodModel> days, DateTime now) {

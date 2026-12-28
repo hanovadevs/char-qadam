@@ -15,12 +15,10 @@ class SectionHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 24, bottom: 12),
-    child: Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 12,
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Text(title, style: AppTheme.titleStyle),
+        Expanded(child: Text(title, style: AppTheme.of(context).titleStyle)),
         if (action != null)
           TextButton(onPressed: onAction, child: Text(action!)),
       ],
@@ -30,27 +28,20 @@ class SectionHeading extends StatelessWidget {
 
 class SurfaceCard extends StatelessWidget {
   final Widget child;
-  final Color color;
+  final Color? color;
   final EdgeInsetsGeometry padding;
   const SurfaceCard({
     super.key,
     required this.child,
-    this.color = AppTheme.surface,
+    this.color,
     this.padding = const EdgeInsets.all(20),
   });
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
-      color: color,
+      color: color ?? AppTheme.of(context).surface,
       borderRadius: BorderRadius.circular(AppTheme.radiusLg),
-      border: Border.all(color: AppTheme.hairline),
-      boxShadow: [
-        BoxShadow(
-          color: AppTheme.inkPrimary.withValues(alpha: .025),
-          offset: const Offset(0, 4),
-          blurRadius: 16,
-        ),
-      ],
+      border: Border.all(color: AppTheme.of(context).hairline),
     ),
     child: Material(
       color: Colors.transparent,
@@ -69,11 +60,26 @@ class StatusNotice extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: SurfaceCard(
-      color: AppTheme.mintWash,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      color: AppTheme.of(context).mintWash,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Text(message, style: AppTheme.bodyStyle),
+          Icon(
+            Icons.info_outline_rounded,
+            color: AppTheme.of(context).accentDeep,
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: AppTheme.of(context).captionStyle.copyWith(
+                color: AppTheme.of(context).inkPrimary,
+                height: 1.45,
+              ),
+            ),
+          ),
           if (onRetry != null)
             TextButton(onPressed: onRetry, child: const Text('Try again')),
         ],
@@ -104,18 +110,22 @@ class EmptyState extends StatelessWidget {
         children: [
           Container(
             padding: const EdgeInsets.all(18),
-            decoration: const BoxDecoration(
-              color: AppTheme.mintWash,
+            decoration: BoxDecoration(
+              color: AppTheme.of(context).mintWash,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 30, color: AppTheme.accentDeep),
+            child: Icon(icon, size: 30, color: AppTheme.of(context).accentDeep),
           ),
           const SizedBox(height: 18),
-          Text(title, style: AppTheme.titleStyle, textAlign: TextAlign.center),
+          Text(
+            title,
+            style: AppTheme.of(context).titleStyle,
+            textAlign: TextAlign.center,
+          ),
           const SizedBox(height: 8),
           Text(
             message,
-            style: AppTheme.captionStyle.copyWith(height: 1.5),
+            style: AppTheme.of(context).captionStyle.copyWith(height: 1.5),
             textAlign: TextAlign.center,
           ),
           if (action != null) ...[
@@ -131,30 +141,32 @@ class EmptyState extends StatelessWidget {
 class TicketDivider extends StatelessWidget {
   const TicketDivider({super.key});
   @override
-  Widget build(BuildContext context) => const SizedBox(
+  Widget build(BuildContext context) => SizedBox(
     height: 16,
     width: double.infinity,
-    child: CustomPaint(painter: _Perforation()),
+    child: CustomPaint(painter: _Perforation(AppTheme.of(context))),
   );
 }
 
 class _Perforation extends CustomPainter {
-  const _Perforation();
+  final AppPalette palette;
+  const _Perforation(this.palette);
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = AppTheme.hairline
+      ..color = palette.hairline
       ..strokeWidth = 1;
     for (double x = 12; x < size.width - 12; x += 9) {
       canvas.drawLine(Offset(x, 8), Offset(x + 4, 8), paint);
     }
-    paint.color = AppTheme.surfaceMuted;
+    paint.color = palette.surfaceMuted;
     canvas.drawCircle(Offset(0, 8), 8, paint);
     canvas.drawCircle(Offset(size.width, 8), 8, paint);
   }
 
   @override
-  bool shouldRepaint(covariant _Perforation oldDelegate) => false;
+  bool shouldRepaint(covariant _Perforation oldDelegate) =>
+      oldDelegate.palette.dark != palette.dark;
 }
 
 class FilterPills extends StatelessWidget {
@@ -174,22 +186,28 @@ class FilterPills extends StatelessWidget {
     children: options.entries
         .map(
           (entry) => ChoiceChip(
+            chipAnimationStyle: ChipAnimationStyle(
+              selectAnimation: AnimationStyle(
+                duration: motionDuration(context),
+                curve: AppTheme.easeOut,
+              ),
+            ),
             label: Text(entry.value),
             selected: selected == entry.key,
             onSelected: (_) => onSelected(entry.key),
             showCheckmark: false,
-            selectedColor: AppTheme.accentDeep,
-            backgroundColor: AppTheme.surface,
+            selectedColor: AppTheme.of(context).accentDeep,
+            backgroundColor: AppTheme.of(context).surface,
             labelStyle: TextStyle(
               fontWeight: FontWeight.w600,
               color: selected == entry.key
-                  ? AppTheme.surface
-                  : AppTheme.inkSecondary,
+                  ? AppTheme.of(context).surface
+                  : AppTheme.of(context).inkSecondary,
             ),
             side: BorderSide(
               color: selected == entry.key
-                  ? AppTheme.accentDeep
-                  : AppTheme.hairline,
+                  ? AppTheme.of(context).accentDeep
+                  : AppTheme.of(context).hairline,
             ),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             shape: const StadiumBorder(),

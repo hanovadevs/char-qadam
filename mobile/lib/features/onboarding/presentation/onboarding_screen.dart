@@ -66,7 +66,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.surfaceMuted,
+      backgroundColor: AppTheme.of(context).surfaceMuted,
       body: SafeArea(
         child: Column(
           children: [
@@ -77,13 +77,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 padding: const EdgeInsets.only(top: 12, right: 16),
                 child: TextButton(
                   onPressed: _completeOnboarding,
-                  child: const Text(
+                  child: Text(
                     'Skip',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 1.0,
-                      color: AppTheme.grey,
+                      color: AppTheme.of(context).grey,
                     ),
                   ),
                 ),
@@ -118,8 +118,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     height: 3,
                     decoration: BoxDecoration(
                       color: _currentPage == index
-                          ? AppTheme.black
-                          : AppTheme.border,
+                          ? AppTheme.of(context).black
+                          : AppTheme.of(context).border,
                       borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                     ),
                   );
@@ -142,13 +142,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                 ? null
                                 : _requestPermissions,
                             child: _requestingPermission
-                                ? const SizedBox(
+                                ? SizedBox(
                                     width: 18,
                                     height: 18,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
                                       valueColor: AlwaysStoppedAnimation<Color>(
-                                        AppTheme.white,
+                                        AppTheme.of(context).white,
                                       ),
                                     ),
                                   )
@@ -163,11 +163,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           const SizedBox(height: 8),
                           TextButton(
                             onPressed: _completeOnboarding,
-                            child: const Text(
+                            child: Text(
                               'Continue without tracking',
                               style: TextStyle(
                                 fontSize: 11,
-                                color: AppTheme.grey,
+                                color: AppTheme.of(context).grey,
                                 letterSpacing: 0.5,
                               ),
                             ),
@@ -211,9 +211,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(title, style: AppTheme.largeTitleStyle),
+              Text(title, style: AppTheme.of(context).largeTitleStyle),
               const SizedBox(height: 12),
-              Text(description, style: AppTheme.bodyStyle),
+              Text(description, style: AppTheme.of(context).bodyStyle),
               if (child != null) ...[const SizedBox(height: 20), child],
             ],
           ),
@@ -226,11 +226,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     'walk',
     'Every step, closer.',
     'Walk at your own pace, collect points from eligible activity and enjoy partner rewards. Your companion is here for every little win.',
-    child: const SurfaceCard(
-      color: AppTheme.sageWash,
+    child: SurfaceCard(
+      color: AppTheme.of(context).sageWash,
       child: Text(
         'Your live steps appear straight away. Points are confirmed after syncing.',
-        style: AppTheme.bodyStyle,
+        style: AppTheme.of(context).bodyStyle,
       ),
     ),
   );
@@ -267,14 +267,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         ? 'Your activity access is ready. You can manage background tracking and pause it whenever you like.'
         : 'Allow physical activity and notifications so Stepsy can keep counting in the background. Available health integrations depend on your phone.',
     child: SurfaceCard(
-      color: AppTheme.sageWash,
+      color: AppTheme.of(context).sageWash,
       child: Row(
         children: [
           Icon(
             _permissionGranted
                 ? Icons.check_circle_outline
                 : Icons.directions_walk_rounded,
-            color: AppTheme.accentSolid,
+            color: AppTheme.of(context).accentSolid,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -282,7 +282,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               _permissionGranted
                   ? 'Activity access is ready.'
                   : 'Your steps belong to your own pace.',
-              style: AppTheme.bodyStyle,
+              style: AppTheme.of(context).bodyStyle,
             ),
           ),
         ],
@@ -295,14 +295,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: AppTheme.accentSolid),
+        Icon(icon, color: AppTheme.of(context).accentSolid),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: AppTheme.headlineStyle),
-              Text(detail, style: AppTheme.captionStyle),
+              Text(title, style: AppTheme.of(context).headlineStyle),
+              Text(detail, style: AppTheme.of(context).captionStyle),
             ],
           ),
         ),

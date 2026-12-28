@@ -64,10 +64,14 @@ class _SwissSkeletonBoxState extends State<SwissSkeletonBox>
           height: widget.height,
           margin: widget.margin,
           decoration: BoxDecoration(
-            color: AppTheme.beige.withValues(alpha: _animation.value),
+            color: AppTheme.of(
+              context,
+            ).beige.withValues(alpha: _animation.value),
             borderRadius: BorderRadius.circular(widget.borderRadius),
             border: Border.all(
-              color: AppTheme.border.withValues(alpha: _animation.value),
+              color: AppTheme.of(
+                context,
+              ).border.withValues(alpha: _animation.value),
               width: 1.0,
             ),
           ),

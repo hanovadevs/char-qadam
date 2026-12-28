@@ -1,3 +1,4 @@
+import '../../core/services/user_error.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/services/cache_service.dart';
@@ -157,7 +158,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       await _requireVerification(challenge);
       return true;
     } catch (e) {
-      final msg = e.toString().replaceAll('Exception: ', '');
+      final msg = userError(e);
       state = state.copyWith(isLoading: false, errorMessage: msg);
       return false;
     }
@@ -192,7 +193,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       await _requireVerification(challenge);
       return true;
     } catch (e) {
-      final msg = e.toString().replaceAll('Exception: ', '');
+      final msg = userError(e);
       state = state.copyWith(isLoading: false, errorMessage: msg);
       return false;
     }
@@ -232,7 +233,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       await _requireVerification(challenge);
       return true;
     } catch (e) {
-      final msg = e.toString().replaceAll('Exception: ', '');
+      final msg = userError(e);
       state = state.copyWith(isLoading: false, errorMessage: msg);
       return false;
     }
@@ -266,10 +267,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       );
     } catch (e) {
       if (mounted) {
-        state = state.copyWith(
-          isLoading: false,
-          errorMessage: e.toString().replaceAll('Exception: ', ''),
-        );
+        state = state.copyWith(isLoading: false, errorMessage: userError(e));
       }
       return false;
     }
@@ -297,10 +295,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       return true;
     } catch (e) {
       if (mounted) {
-        state = state.copyWith(
-          isLoading: false,
-          errorMessage: e.toString().replaceAll('Exception: ', ''),
-        );
+        state = state.copyWith(isLoading: false, errorMessage: userError(e));
       }
       return false;
     }
@@ -317,10 +312,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       return true;
     } catch (e) {
       if (mounted) {
-        state = state.copyWith(
-          isLoading: false,
-          errorMessage: e.toString().replaceAll('Exception: ', ''),
-        );
+        state = state.copyWith(isLoading: false, errorMessage: userError(e));
       }
       return false;
     }
@@ -333,7 +325,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = state.copyWith(isLoading: false);
       return token;
     } catch (e) {
-      final msg = e.toString().replaceAll('Exception: ', '');
+      final msg = userError(e);
       state = state.copyWith(isLoading: false, errorMessage: msg);
       return null;
     }
@@ -352,7 +344,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = state.copyWith(isLoading: false);
       return true;
     } catch (e) {
-      final msg = e.toString().replaceAll('Exception: ', '');
+      final msg = userError(e);
       state = state.copyWith(isLoading: false, errorMessage: msg);
       return false;
     }
@@ -368,10 +360,28 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
-  Future<void> rememberLeaderboardVisibility(String userId, bool visible) async {
+  Future<void> rememberLeaderboardVisibility(
+    String userId,
+    bool visible,
+  ) async {
+    await _rememberProfileFields(userId, leaderboardVisible: visible);
+  }
+
+  Future<void> rememberDisplayName(String userId, String name) async {
+    await _rememberProfileFields(userId, displayName: name);
+  }
+
+  Future<void> _rememberProfileFields(
+    String userId, {
+    bool? leaderboardVisible,
+    String? displayName,
+  }) async {
     final user = state.user;
     if (state.status != AuthStatus.authenticated || user?.id != userId) return;
-    final updated = user!.copyWith(leaderboardVisible: visible);
+    final updated = user!.copyWith(
+      leaderboardVisible: leaderboardVisible,
+      displayName: displayName,
+    );
     state = state.copyWith(user: updated);
     await tokenStorage.saveUser(updated);
   }
@@ -390,7 +400,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
     );
     try {
       if (userId != null) {
-        await WalkLogStorage(userId).endAccountSession(deleteHistory: deleteLocalWalks);
+        await WalkLogStorage(
+          userId,
+        ).endAccountSession(deleteHistory: deleteLocalWalks);
       }
     } finally {
       await HealthService.stopTracking();

@@ -105,20 +105,20 @@ class _NotificationSettingsScreenState
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [
-          const Text(
+          Text(
             'A little encouragement.\nYour choice.',
-            style: AppTheme.largeTitleStyle,
+            style: AppTheme.of(context).largeTitleStyle,
           ),
           const SizedBox(height: 16),
           if (_permission != true)
             SurfaceCard(
-              color: AppTheme.peachWash,
+              color: AppTheme.of(context).peachWash,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
+                  Text(
                     'Allow notifications to receive reminders.',
-                    style: AppTheme.bodyStyle,
+                    style: AppTheme.of(context).bodyStyle,
                   ),
                   TextButton(
                     onPressed: () async {
@@ -142,14 +142,14 @@ class _NotificationSettingsScreenState
                 toggle(
                   'enabled',
                   'Stepsy notifications',
-                  'Optional reminders and reward updates.',
+                  'Choose whether to receive reminders and reward updates.',
                   p.enabled,
                 ),
                 const Divider(),
                 toggle(
                   'walking',
                   'Walking encouragement',
-                  'One gentle check-in when you are below your personal goal.',
+                  'At most one check-in per day. Tap Not today to quiet reminders.',
                   p.walking,
                 ),
                 ListTile(
@@ -157,7 +157,7 @@ class _NotificationSettingsScreenState
                   subtitle: const Text('Your phone’s local time'),
                   trailing: Text(
                     TimeOfDay(hour: p.hour, minute: p.minute).format(context),
-                    style: AppTheme.headlineStyle,
+                    style: AppTheme.of(context).headlineStyle,
                   ),
                   enabled: p.loaded && p.enabled && p.walking,
                   onTap: () async {
@@ -226,14 +226,14 @@ class _NotificationSettingsScreenState
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'At most one automatic reminder per day, with quiet hours from 9 pm to 9 am. These preferences are saved for your account on this phone.',
-            style: AppTheme.captionStyle,
+            style: AppTheme.of(context).captionStyle,
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Android may delay background reminders. A force-stopped app or blocked notifications cannot send a reminder until Android allows it again. Use tracking help if you need to check your settings.',
-            style: AppTheme.captionStyle,
+            style: AppTheme.of(context).captionStyle,
           ),
           const SizedBox(height: 16),
           OutlinedButton.icon(

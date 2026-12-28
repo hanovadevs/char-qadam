@@ -89,7 +89,10 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       final error =
           ref.read(authStateProvider).errorMessage ?? 'Password reset failed';
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error), backgroundColor: AppTheme.accentRed),
+        SnackBar(
+          content: Text(error),
+          backgroundColor: AppTheme.of(context).accentRed,
+        ),
       );
     }
   }
@@ -111,7 +114,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               padding: const EdgeInsets.only(bottom: 16),
               child: Text(
                 state.errorMessage!,
-                style: const TextStyle(color: AppTheme.destructive),
+                style: TextStyle(color: AppTheme.of(context).destructive),
               ),
             ),
           if (!_tokenRequested)
@@ -130,7 +133,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                       if (!state.isLoading) _handleRequestToken();
                     },
                     decoration: const InputDecoration(
-                      hintText: 'you@example.com',
+                      hintText: 'Email address',
                     ),
                     validator: (v) =>
                         v == null ||
@@ -242,10 +245,10 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             child: CozyScene(height: 160, pose: 'sit'),
           ),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'A little help. A fresh start.',
             textAlign: TextAlign.center,
-            style: AppTheme.captionStyle,
+            style: AppTheme.of(context).captionStyle,
           ),
         ],
       ),

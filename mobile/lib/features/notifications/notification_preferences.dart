@@ -7,7 +7,7 @@ class NotificationPreferences {
   final bool enabled, walking, tracking, returning, rewards, points, loaded;
   final int hour, minute;
   const NotificationPreferences({
-    this.enabled = true,
+    this.enabled = false,
     this.walking = true,
     this.tracking = true,
     this.returning = true,
@@ -19,7 +19,7 @@ class NotificationPreferences {
   });
   factory NotificationPreferences.fromJson(Map<String, dynamic> data) =>
       NotificationPreferences(
-        enabled: data['enabled'] != false,
+        enabled: data['enabled'] == true,
         walking: data['walking'] != false,
         tracking: data['tracking'] != false,
         returning: data['returning'] != false,

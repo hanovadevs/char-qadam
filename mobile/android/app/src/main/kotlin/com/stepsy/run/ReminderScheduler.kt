@@ -105,6 +105,7 @@ object ReminderScheduler {
         if (!p.getBoolean("active", false)) return
         trackingChanged(context)
         val now = ZonedDateTime.now()
+        if (p.getString("snoozed_date", "") == now.toLocalDate().toString()) return
         val snapshot = StepTrackingService.snapshot(context)
         val cached = try {
             val raw = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE).getString(p.getString("summary_key", "") ?: "", null)
@@ -153,6 +154,11 @@ object ReminderScheduler {
             .setVisibility(Notification.VISIBILITY_PRIVATE).setCategory(Notification.CATEGORY_REMINDER)
             .setPublicVersion(Notification.Builder(context, channel(message.kind)).setSmallIcon(R.drawable.ic_step_tracking)
                 .setContentTitle("Stepsy").setContentText("A little reminder for you").build())
+        val quietIntent = Intent(context, ReminderQuietReceiver::class.java)
+            .putExtra("scope", prefs(context).getString("scope", ""))
+        val quiet = PendingIntent.getBroadcast(context, notificationId + 100,
+            quietIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        notification.addAction(Notification.Action.Builder(null, "Not today", quiet).build())
         if (message.kind == ReminderPolicy.Kind.TRACKING) notification.addAction(Notification.Action.Builder(null, "Tracking help", open).build())
         return try { manager.notify(notificationId, notification.build()); true } catch (_: SecurityException) { false }
     }
@@ -167,6 +173,12 @@ object ReminderScheduler {
             p.getBoolean(category, category == "rewards")
     }
     fun validRoute(route: String?) = route?.takeIf { it in routes }
+    @Synchronized fun quietToday(context: Context, scope: String?) {
+        val p = prefs(context)
+        if (scope.isNullOrEmpty() || scope != p.getString("scope", "")) return
+        p.edit().putString("snoozed_date", ZonedDateTime.now().toLocalDate().toString()).commit()
+        cancelVisible(context)
+    }
     private fun cancelVisible(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
         for (kind in ReminderPolicy.Kind.entries) manager.cancel(id(kind))

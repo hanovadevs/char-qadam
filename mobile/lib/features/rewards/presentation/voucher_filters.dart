@@ -161,7 +161,7 @@ class _VoucherFilterSheetState extends State<VoucherFilterSheet> {
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                const Text('Voucher filters', style: AppTheme.titleStyle),
+                Text('Voucher filters', style: AppTheme.of(context).titleStyle),
                 TextButton(
                   onPressed: _clear,
                   child: const Text('Reset filters'),

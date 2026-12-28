@@ -1,3 +1,4 @@
+import '../../../core/services/user_error.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/auth/auth_state_provider.dart';
 import '../../../data/merchant/merchant_repository.dart';
@@ -105,7 +106,7 @@ class MerchantNotifier extends StateNotifier<MerchantState> {
       state = state.copyWith(partnerInfo: info, isLoading: false);
     } catch (e) {
       if (!mounted) return;
-      final msg = e.toString().replaceAll('Exception: ', '');
+      final msg = userError(e);
       state = state.copyWith(isLoading: false, errorMessage: msg);
     }
   }
@@ -126,7 +127,7 @@ class MerchantNotifier extends StateNotifier<MerchantState> {
       return true;
     } catch (e) {
       if (!mounted) return false;
-      final msg = e.toString().replaceAll('Exception: ', '');
+      final msg = userError(e);
       state = state.copyWith(isLoading: false, errorMessage: msg);
       return false;
     }
@@ -157,7 +158,7 @@ class MerchantNotifier extends StateNotifier<MerchantState> {
       return true;
     } catch (e) {
       if (!mounted) return false;
-      final msg = e.toString().replaceAll('Exception: ', '');
+      final msg = userError(e);
       state = state.copyWith(isRedeeming: false, errorMessage: msg);
       return false;
     }

@@ -5,6 +5,7 @@ class UserModel {
   final String role;
   final String? partnerId;
   final String? partnerName;
+  final String? displayName;
   final String? country;
   final String? timezone;
   final bool? leaderboardVisible;
@@ -17,6 +18,7 @@ class UserModel {
     this.role = 'USER',
     this.partnerId,
     this.partnerName,
+    this.displayName,
     this.country,
     this.timezone,
     this.leaderboardVisible,
@@ -33,6 +35,7 @@ class UserModel {
       role: json['role'] as String? ?? 'USER',
       partnerId: json['partner_id'] as String?,
       partnerName: json['partner_name'] as String?,
+      displayName: json['display_name'] as String?,
       country: json['country'] as String?,
       timezone: json['timezone'] as String?,
       leaderboardVisible: json['leaderboard_visible'] as bool?,
@@ -50,6 +53,7 @@ class UserModel {
       'role': role,
       'partner_id': partnerId,
       'partner_name': partnerName,
+      'display_name': displayName,
       'country': country,
       'timezone': timezone,
       'leaderboard_visible': leaderboardVisible,
@@ -64,6 +68,7 @@ class UserModel {
     String? role,
     String? partnerId,
     String? partnerName,
+    String? displayName,
     String? country,
     String? timezone,
     bool? leaderboardVisible,
@@ -76,6 +81,7 @@ class UserModel {
       role: role ?? this.role,
       partnerId: partnerId ?? this.partnerId,
       partnerName: partnerName ?? this.partnerName,
+      displayName: displayName ?? this.displayName,
       country: country ?? this.country,
       timezone: timezone ?? this.timezone,
       leaderboardVisible: leaderboardVisible ?? this.leaderboardVisible,

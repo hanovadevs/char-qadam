@@ -286,27 +286,22 @@ class TourOverlay extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final safe = MediaQuery.paddingOf(context);
-            final topPanel = stop.target == 'navigation';
             final height = math.min(
               constraints.maxHeight - safe.vertical - 20,
-              math.max(330.0, constraints.maxHeight * .50),
+              280.0 +
+                  (MediaQuery.textScalerOf(context).scale(16) - 16).clamp(
+                        0.0,
+                        48.0,
+                      ) *
+                      2,
             );
-            final panelTop = topPanel
-                ? safe.top + 12
-                : constraints.maxHeight - safe.bottom - height - 10;
-            final visibleArea = topPanel
-                ? Rect.fromLTRB(
-                    8,
-                    panelTop + height + 12,
-                    constraints.maxWidth - 8,
-                    constraints.maxHeight - safe.bottom,
-                  )
-                : Rect.fromLTRB(
-                    8,
-                    safe.top + 8,
-                    constraints.maxWidth - 8,
-                    math.max(safe.top + 8, panelTop - 10),
-                  );
+            final panelTop = constraints.maxHeight - safe.bottom - height - 10;
+            final visibleArea = Rect.fromLTRB(
+              8,
+              safe.top + 8,
+              constraints.maxWidth - 8,
+              math.max(safe.top + 8, panelTop - 10),
+            );
             final highlight = target?.inflate(5).intersect(visibleArea);
             return Stack(
               children: [
@@ -316,6 +311,7 @@ class TourOverlay extends StatelessWidget {
                     onTap: () {},
                     child: CustomPaint(
                       painter: _SpotlightPainter(
+                        AppTheme.of(context),
                         highlight != null && !highlight.isEmpty
                             ? highlight
                             : null,
@@ -336,17 +332,18 @@ class TourOverlay extends StatelessWidget {
                           children: [
                             Expanded(
                               child: Text(
-                                'YOUR GUIDED WALK · ${progress.index + 1}/${tourStops.length}',
-                                style: AppTheme.captionStyle.copyWith(
-                                  color: AppTheme.onDeep,
-                                  fontWeight: FontWeight.w800,
-                                ),
+                                'Tour ${progress.index + 1} of ${tourStops.length}',
+                                style: AppTheme.of(context).captionStyle
+                                    .copyWith(
+                                      color: AppTheme.of(context).onDeep,
+                                      fontWeight: FontWeight.w800,
+                                    ),
                               ),
                             ),
                             TextButton(
                               onPressed: onSkip,
                               style: TextButton.styleFrom(
-                                foregroundColor: AppTheme.onDeep,
+                                foregroundColor: AppTheme.of(context).onDeep,
                               ),
                               child: const Text('Skip tour'),
                             ),
@@ -354,7 +351,7 @@ class TourOverlay extends StatelessWidget {
                         ),
                         Expanded(
                           child: CustomPaint(
-                            painter: const _ThoughtCloudPainter(),
+                            painter: _ThoughtCloudPainter(AppTheme.of(context)),
                             child: Padding(
                               padding: const EdgeInsets.fromLTRB(
                                 23,
@@ -373,38 +370,25 @@ class TourOverlay extends StatelessWidget {
                                           CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          stop.chapter,
-                                          style: AppTheme.captionStyle.copyWith(
-                                            color: AppTheme.accentDeep,
-                                            fontWeight: FontWeight.w800,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 6),
-                                        Text(
                                           stop.title,
-                                          style: AppTheme.titleStyle,
+                                          style: AppTheme.of(
+                                            context,
+                                          ).titleStyle,
                                         ),
                                         const SizedBox(height: 10),
                                         Text(
                                           stop.message,
-                                          style: AppTheme.bodyStyle.copyWith(
-                                            height: 1.45,
-                                          ),
+                                          style: AppTheme.of(
+                                            context,
+                                          ).bodyStyle.copyWith(height: 1.45),
                                         ),
-                                        if (stop.target != null &&
-                                            target == null &&
-                                            !locating) ...[
-                                          const SizedBox(height: 8),
-                                          const Text(
-                                            'This section will appear when it is available. You can still continue the tour.',
-                                            style: AppTheme.captionStyle,
-                                          ),
-                                        ],
                                         if (progress.saveFailed) ...[
                                           const SizedBox(height: 8),
-                                          const Text(
+                                          Text(
                                             'Tour progress could not be saved. You can still continue.',
-                                            style: AppTheme.captionStyle,
+                                            style: AppTheme.of(
+                                              context,
+                                            ).captionStyle,
                                           ),
                                         ],
                                       ],
@@ -416,29 +400,29 @@ class TourOverlay extends StatelessWidget {
                           ),
                         ),
                         SizedBox(
-                          height: 100,
+                          height: 76,
                           child: Row(
                             children: [
                               SizedBox(
-                                width: 100,
+                                width: 76,
                                 child: Stack(
                                   clipBehavior: Clip.none,
                                   children: [
                                     Positioned(
                                       left: 37,
                                       top: -6,
-                                      child: _thoughtDot(14),
+                                      child: _thoughtDot(context, 14),
                                     ),
                                     Positioned(
                                       left: 27,
                                       top: 13,
-                                      child: _thoughtDot(8),
+                                      child: _thoughtDot(context, 8),
                                     ),
                                     Positioned(
                                       left: 0,
                                       bottom: 0,
                                       child: Companion(
-                                        size: 96,
+                                        size: 72,
                                         clip: stop.clip,
                                         event: progress.index,
                                       ),
@@ -451,7 +435,9 @@ class TourOverlay extends StatelessWidget {
                                   onPressed: locating ? null : onBack,
                                   tooltip: 'Previous tour step',
                                   style: IconButton.styleFrom(
-                                    backgroundColor: AppTheme.surface,
+                                    backgroundColor: AppTheme.of(
+                                      context,
+                                    ).surface,
                                   ),
                                   icon: const Icon(Icons.arrow_back_rounded),
                                 ),
@@ -483,20 +469,21 @@ class TourOverlay extends StatelessWidget {
     );
   }
 
-  Widget _thoughtDot(double size) => Container(
+  Widget _thoughtDot(BuildContext context, double size) => Container(
     width: size,
     height: size,
     decoration: BoxDecoration(
-      color: AppTheme.surface,
+      color: AppTheme.of(context).surface,
       shape: BoxShape.circle,
-      border: Border.all(color: AppTheme.accentBright),
+      border: Border.all(color: AppTheme.of(context).accentBright),
     ),
   );
 }
 
 class _SpotlightPainter extends CustomPainter {
   final Rect? rect;
-  _SpotlightPainter(this.rect);
+  final AppPalette palette;
+  _SpotlightPainter(this.palette, this.rect);
   @override
   void paint(Canvas canvas, Size size) {
     final path = Path()
@@ -507,7 +494,7 @@ class _SpotlightPainter extends CustomPainter {
     }
     canvas.drawPath(
       path,
-      Paint()..color = AppTheme.inkPrimary.withValues(alpha: .72),
+      Paint()..color = palette.inkPrimary.withValues(alpha: .72),
     );
     if (rect != null) {
       canvas.drawRRect(
@@ -515,18 +502,20 @@ class _SpotlightPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2
-          ..color = AppTheme.accentBright,
+          ..color = palette.accentBright,
       );
     }
   }
 
   @override
-  bool shouldRepaint(_SpotlightPainter old) => old.rect != rect;
+  bool shouldRepaint(_SpotlightPainter old) =>
+      old.rect != rect || old.palette.dark != palette.dark;
 }
 
 /// Soft lobes around a cream thought bubble; the separate dots point to our guide.
 class _ThoughtCloudPainter extends CustomPainter {
-  const _ThoughtCloudPainter();
+  final AppPalette palette;
+  const _ThoughtCloudPainter(this.palette);
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
@@ -544,16 +533,17 @@ class _ThoughtCloudPainter extends CustomPainter {
       ..quadraticBezierTo(-2, 14, 24, 10)
       ..close();
     canvas.drawShadow(p, Colors.black.withValues(alpha: .18), 8, true);
-    canvas.drawPath(p, Paint()..color = AppTheme.surface);
+    canvas.drawPath(p, Paint()..color = palette.surface);
     canvas.drawPath(
       p,
       Paint()
-        ..color = AppTheme.accentBright
+        ..color = palette.accentBright
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.4,
     );
   }
 
   @override
-  bool shouldRepaint(_ThoughtCloudPainter old) => false;
+  bool shouldRepaint(_ThoughtCloudPainter old) =>
+      old.palette.dark != palette.dark;
 }

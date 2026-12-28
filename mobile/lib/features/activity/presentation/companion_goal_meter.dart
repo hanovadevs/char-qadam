@@ -105,7 +105,7 @@ class _CompanionGoalMeterState extends ConsumerState<CompanionGoalMeter> {
                           'Your pace. I’m right here with you.',
                           'Small steps deserve a happy dance.',
                         ][math.max(0, _taps - 1) % 4],
-                  style: AppTheme.captionStyle,
+                  style: AppTheme.of(context).captionStyle,
                 ),
               ),
               IconButton(
@@ -164,10 +164,10 @@ class _CompanionGoalMeterState extends ConsumerState<CompanionGoalMeter> {
                           key: const ValueKey('daily-goal-fill'),
                           value: progress,
                           minHeight: 12,
-                          backgroundColor: AppTheme.accentBright.withValues(
-                            alpha: .35,
-                          ),
-                          color: AppTheme.accentSolid,
+                          backgroundColor: AppTheme.of(
+                            context,
+                          ).accentBright.withValues(alpha: .35),
+                          color: AppTheme.of(context).accentSolid,
                         ),
                       ),
                     ),
@@ -206,15 +206,15 @@ class _CompanionGoalMeterState extends ConsumerState<CompanionGoalMeter> {
                               height: 4,
                               child: DecoratedBox(
                                 decoration: BoxDecoration(
-                                  color: AppTheme.inkPrimary.withValues(
-                                    alpha: .08,
-                                  ),
+                                  color: AppTheme.of(
+                                    context,
+                                  ).inkPrimary.withValues(alpha: .08),
                                   borderRadius: BorderRadius.circular(30),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: AppTheme.inkPrimary.withValues(
-                                        alpha: .08,
-                                      ),
+                                      color: AppTheme.of(
+                                        context,
+                                      ).inkPrimary.withValues(alpha: .08),
                                       blurRadius: 7,
                                     ),
                                   ],
@@ -254,16 +254,19 @@ class _CompanionGoalMeterState extends ConsumerState<CompanionGoalMeter> {
           spacing: 12,
           runSpacing: 4,
           children: [
-            const Text('0', style: AppTheme.captionStyle),
+            Text('0', style: AppTheme.of(context).captionStyle),
             Text(
               !widget.known
                   ? 'Waiting for activity'
                   : widget.steps >= widget.goal
                   ? 'Daily goal reached'
                   : '${n.format(math.max(0, widget.goal - widget.steps))} steps to your goal',
-              style: AppTheme.captionStyle,
+              style: AppTheme.of(context).captionStyle,
             ),
-            Text('${n.format(widget.goal)} goal', style: AppTheme.captionStyle),
+            Text(
+              '${n.format(widget.goal)} goal',
+              style: AppTheme.of(context).captionStyle,
+            ),
           ],
         ),
       ],

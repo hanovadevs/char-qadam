@@ -11,6 +11,7 @@ import 'package:uuid/uuid.dart';
 import 'package:workmanager/workmanager.dart';
 import '../config/env_config.dart';
 import '../../data/auth/device_identity.dart';
+import '../../data/activity/local_step_history.dart';
 
 /// Unique identifiers for the WorkManager job.
 const String _kPeriodicSyncTask = 'com.stepsy.run.periodicStepSync';
@@ -58,6 +59,20 @@ class BackgroundSyncService {
       return profile is Map && profile['role'] == 'MERCHANT';
     } on FormatException {
       return false;
+    }
+  }
+
+  static Future<String?> _cachedAccountId() async {
+    final raw = await const FlutterSecureStorage().read(
+      key: 'qadam_cached_user',
+    );
+    if (raw == null) return null;
+    try {
+      final profile = jsonDecode(raw);
+      final id = profile is Map ? profile['id']?.toString() : null;
+      return id == null || id.isEmpty ? null : id;
+    } catch (_) {
+      return null;
     }
   }
 
@@ -119,9 +134,6 @@ class BackgroundSyncService {
             prefs.getString('stepsy_health_excluded_date') == todayStr)) {
       steps = await _resolveTodaySteps(prefs, now, todayStr, true);
     }
-    if (steps <= 0) {
-      return true; // no steps recorded yet today
-    }
     if (await storage.read(key: _kTokenKey) != token ||
         await _merchantSession()) {
       return true;
@@ -143,15 +155,46 @@ class BackgroundSyncService {
       );
 
       try {
-        await dio.post(
-          '/activity/sync',
-          data: {
-            'local_date': todayStr,
-            'eligible_steps': steps,
-            'source': 'background_workmanager',
-            'sync_key': const Uuid().v4(),
-          },
-        );
+        if (steps > 0) {
+          await dio.post(
+            '/activity/sync',
+            data: {
+              'local_date': todayStr,
+              'eligible_steps': steps,
+              'source': 'background_workmanager',
+              'sync_key': const Uuid().v4(),
+            },
+          );
+        }
+        final accountId = await _cachedAccountId();
+        if (accountId != null) {
+          final days = await LocalStepHistory.pending(accountId, now: now);
+          final pastDays =
+              days.entries.where((entry) => entry.key != todayStr).toList()
+                ..sort((a, b) => a.key.compareTo(b.key));
+          for (final entry in pastDays) {
+            await prefs.reload();
+            if (prefs.getBool('stepsy_tracking_paused') == true ||
+                await storage.read(key: _kTokenKey) != token ||
+                await _merchantSession()) {
+              return true;
+            }
+            await dio.post(
+              '/activity/sync',
+              data: {
+                'local_date': entry.key,
+                'eligible_steps': entry.value,
+                'source': 'background_workmanager',
+                'sync_key': const Uuid().v4(),
+              },
+            );
+            await LocalStepHistory.acknowledge(
+              accountId,
+              entry.key,
+              entry.value,
+            );
+          }
+        }
         return true;
       } finally {
         dio.close();

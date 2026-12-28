@@ -329,13 +329,13 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
         : DateFormat('d MMM, h:mm a').format(parsed.toLocal());
   }
 
-  Widget _panel(Widget child, {Color color = AppTheme.surface}) => Container(
+  Widget _panel(Widget child, {Color? color}) => Container(
     margin: const EdgeInsets.only(bottom: 14),
     padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
-      color: color,
+      color: color ?? AppTheme.of(context).surface,
       borderRadius: BorderRadius.circular(22),
-      border: Border.all(color: AppTheme.hairline),
+      border: Border.all(color: AppTheme.of(context).hairline),
     ),
     child: child,
   );
@@ -348,7 +348,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
           child: Text(
             _error!,
             semanticsLabel: _error,
-            style: const TextStyle(color: AppTheme.destructive),
+            style: TextStyle(color: AppTheme.of(context).destructive),
           ),
         ),
       if (_notice != null)
@@ -357,7 +357,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
           child: Text(
             _notice!,
             semanticsLabel: _notice,
-            style: const TextStyle(color: AppTheme.accentDeep),
+            style: TextStyle(color: AppTheme.of(context).accentDeep),
           ),
         ),
     ],
@@ -403,7 +403,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
               ),
             ],
           ),
-          color: AppTheme.sageWash,
+          color: AppTheme.of(context).sageWash,
         ),
         TextField(
           decoration: const InputDecoration(
@@ -495,7 +495,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
         SelectableText(
           EnvConfig.supportEmail,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: AppTheme.inkSecondary),
+          style: TextStyle(color: AppTheme.of(context).inkSecondary),
         ),
         if (_aiAvailable) ...[const SizedBox(height: 20), _aiHelp()],
         _feedback(),
@@ -625,9 +625,13 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
         ),
       if (!_loading && _ticketsError == null && _tickets.isEmpty)
         _panel(
-          const Column(
+          Column(
             children: [
-              Icon(Icons.forum_outlined, size: 38, color: AppTheme.accentSolid),
+              Icon(
+                Icons.forum_outlined,
+                size: 38,
+                color: AppTheme.of(context).accentSolid,
+              ),
               SizedBox(height: 12),
               Text(
                 'A little help is always welcome.',
@@ -640,7 +644,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
               ),
             ],
           ),
-          color: AppTheme.sageWash,
+          color: AppTheme.of(context).sageWash,
         ),
       ..._tickets.map(
         (ticket) => Card(
@@ -648,12 +652,12 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
           child: ListTile(
             contentPadding: const EdgeInsets.all(16),
             leading: CircleAvatar(
-              backgroundColor: AppTheme.sageWash,
+              backgroundColor: AppTheme.of(context).sageWash,
               child: Icon(
                 ticket['status'] == 'WAITING'
                     ? Icons.mark_chat_unread_outlined
                     : Icons.chat_bubble_outline,
-                color: AppTheme.accentDeep,
+                color: AppTheme.of(context).accentDeep,
               ),
             ),
             title: Text(
@@ -757,9 +761,12 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
             hintText: 'What were you trying to do? What did you see instead?',
           ),
         ),
-        const Text(
+        Text(
           'Your message is private to you and the support team. Please leave out passwords and voucher QR codes.',
-          style: TextStyle(fontSize: 12, color: AppTheme.inkSecondary),
+          style: TextStyle(
+            fontSize: 12,
+            color: AppTheme.of(context).inkSecondary,
+          ),
         ),
         const SizedBox(height: 14),
         SizedBox(
@@ -804,7 +811,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
           const SizedBox(height: 8),
           Text(
             _status(_ticket!['status']),
-            style: const TextStyle(color: AppTheme.accentSolid),
+            style: TextStyle(color: AppTheme.of(context).accentSolid),
           ),
           _feedback(),
           const SizedBox(height: 16),
@@ -821,9 +828,9 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                   children: [
                     Text(
                       team ? 'Stepsy support' : 'You',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w900,
-                        color: AppTheme.accentDeep,
+                        color: AppTheme.of(context).accentDeep,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -831,14 +838,16 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                     const SizedBox(height: 8),
                     Text(
                       _date(message['created_at']),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppTheme.inkSecondary,
+                        color: AppTheme.of(context).inkSecondary,
                       ),
                     ),
                   ],
                 ),
-                color: team ? AppTheme.surface : AppTheme.sageWash,
+                color: team
+                    ? AppTheme.of(context).surface
+                    : AppTheme.of(context).sageWash,
               ),
             );
           }),

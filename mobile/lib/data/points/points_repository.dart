@@ -35,7 +35,8 @@ class PointsRepository {
       await cacheService.cacheData(cacheKey, data);
       return BalanceModel.fromJson(data);
     } catch (e) {
-      if (e is DioException && (e.response?.statusCode == 401 || e.response?.statusCode == 403)) {
+      if (e is DioException &&
+          (e.response?.statusCode == 401 || e.response?.statusCode == 403)) {
         throw Exception('Please sign in again to access this data.');
       }
       final cached = await cacheService.getCachedData(cacheKey);
@@ -53,7 +54,9 @@ class PointsRepository {
 
   /// Fetch paginated points ledger entries (newest first, with offline cache fallback for initial page).
   Future<LedgerPageModel> getHistory({int limit = 20, int offset = 0}) async {
-    final cacheKey = await cacheService.scopedKey('points_history_offset_$offset');
+    final cacheKey = await cacheService.scopedKey(
+      'points_history_offset_$offset',
+    );
     try {
       final response = await apiClient.get(
         '/points/history',
@@ -65,7 +68,8 @@ class PointsRepository {
       }
       return LedgerPageModel.fromJson(data);
     } catch (e) {
-      if (e is DioException && (e.response?.statusCode == 401 || e.response?.statusCode == 403)) {
+      if (e is DioException &&
+          (e.response?.statusCode == 401 || e.response?.statusCode == 403)) {
         throw Exception('Please sign in again to access this data.');
       }
       if (offset == 0) {

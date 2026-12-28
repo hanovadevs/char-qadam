@@ -94,10 +94,10 @@ class _MerchantScannerScreenState extends State<MerchantScannerScreen>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.camera_alt_outlined,
                         size: 42,
-                        color: AppTheme.accentSolid,
+                        color: AppTheme.of(context).accentSolid,
                       ),
                       const SizedBox(height: 16),
                       const Text(

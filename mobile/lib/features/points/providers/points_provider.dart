@@ -1,3 +1,4 @@
+import '../../../core/services/user_error.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/points_models.dart';
 import '../../../data/points/points_repository.dart';
@@ -121,7 +122,7 @@ class PointsNotifier extends StateNotifier<PointsState> {
       if (mounted) state = state.copyWith(isLoading: false);
     } catch (e) {
       if (!mounted) return;
-      final msg = e.toString().replaceAll('Exception: ', '');
+      final msg = userError(e);
       state = state.copyWith(
         isLoading: false,
         isLoadingMore: false,

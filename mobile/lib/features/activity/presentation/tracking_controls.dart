@@ -85,7 +85,7 @@ class _TrackingControlsState extends ConsumerState<TrackingControls>
                     : status.running
                     ? 'Background tracking on'
                     : 'Tracking is not running',
-                style: AppTheme.captionStyle,
+                style: AppTheme.of(context).captionStyle,
               ),
               TextButton(
                 onPressed: _busy
@@ -110,18 +110,18 @@ class _TrackingControlsState extends ConsumerState<TrackingControls>
                   : status.vehicleFilter == 'UNAVAILABLE'
                   ? 'Bike/car detection is unavailable on this device.'
                   : 'Bike/car detection uses motion sensors, without GPS.',
-              style: AppTheme.captionStyle,
+              style: AppTheme.of(context).captionStyle,
             ),
           if (status.paused)
-            const Text(
+            Text(
               'Your saved progress stays here. Resume when you want to count again.',
-              style: AppTheme.captionStyle,
+              style: AppTheme.of(context).captionStyle,
             ),
           if (!status.paused && !status.unrestricted) ...[
             if (!widget.compact)
-              const Text(
+              Text(
                 'Allow background activity so tracking can continue after idle. This can use more battery; Stop tracking is always available in the notification.',
-                style: AppTheme.captionStyle,
+                style: AppTheme.of(context).captionStyle,
               ),
             TextButton(
               onPressed: () async {
@@ -144,9 +144,9 @@ class _TrackingControlsState extends ConsumerState<TrackingControls>
               child: const Text('Allow background activity'),
             ),
             if (!widget.compact)
-              const Text(
+              Text(
                 'On Redmi, also allow Autostart and choose No restrictions in Stepsy’s battery settings.',
-                style: AppTheme.captionStyle,
+                style: AppTheme.of(context).captionStyle,
               ),
           ],
         ],

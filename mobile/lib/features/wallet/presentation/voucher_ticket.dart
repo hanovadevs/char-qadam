@@ -37,10 +37,12 @@ class VoucherTicket extends StatelessWidget {
         clipper: const _TicketShape(),
         child: Container(
           decoration: BoxDecoration(
-            color: AppTheme.surface,
+            color: AppTheme.of(context).surface,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: selected ? AppTheme.accentSolid : AppTheme.hairline,
+              color: selected
+                  ? AppTheme.of(context).accentSolid
+                  : AppTheme.of(context).hairline,
               width: selected ? 1.5 : 1,
             ),
           ),
@@ -48,7 +50,7 @@ class VoucherTicket extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(width: 9, color: AppTheme.peachWash),
+                Container(width: 9, color: AppTheme.of(context).peachWash),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.all(14),
@@ -63,22 +65,22 @@ class VoucherTicket extends StatelessWidget {
                               height: 94,
                               clipBehavior: Clip.antiAlias,
                               decoration: BoxDecoration(
-                                color: AppTheme.sageWash,
+                                color: AppTheme.of(context).sageWash,
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: offer?.partnerCoverImageUrl == null
-                                  ? const Icon(
+                                  ? Icon(
                                       Icons.card_giftcard_outlined,
-                                      color: AppTheme.accentSolid,
+                                      color: AppTheme.of(context).accentSolid,
                                       size: 28,
                                     )
                                   : Image.network(
                                       offer!.partnerCoverImageUrl!,
                                       fit: BoxFit.cover,
                                       cacheWidth: 224,
-                                      errorBuilder: (_, _, _) => const Icon(
+                                      errorBuilder: (_, _, _) => Icon(
                                         Icons.storefront_outlined,
-                                        color: AppTheme.accentSolid,
+                                        color: AppTheme.of(context).accentSolid,
                                       ),
                                     ),
                             ),
@@ -91,20 +93,20 @@ class VoucherTicket extends StatelessWidget {
                                     voucher.partnerName ??
                                         offer?.partnerName ??
                                         'Stepsy reward',
-                                    style: AppTheme.captionStyle,
+                                    style: AppTheme.of(context).captionStyle,
                                   ),
                                   Text(
                                     discountLabel(
                                       voucher.offerDiscountType,
                                       voucher.offerDiscountValue,
                                     ),
-                                    style: AppTheme.titleStyle.copyWith(
-                                      fontSize: 23,
-                                    ),
+                                    style: AppTheme.of(
+                                      context,
+                                    ).titleStyle.copyWith(fontSize: 23),
                                   ),
                                   Text(
                                     voucher.offerTitle,
-                                    style: AppTheme.headlineStyle,
+                                    style: AppTheme.of(context).headlineStyle,
                                   ),
                                   const SizedBox(height: 6),
                                   Container(
@@ -113,15 +115,18 @@ class VoucherTicket extends StatelessWidget {
                                       vertical: 3,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: AppTheme.sageWash,
+                                      color: AppTheme.of(context).sageWash,
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Text(
                                       status,
-                                      style: AppTheme.captionStyle.copyWith(
-                                        color: AppTheme.accentDeep,
-                                        fontSize: 12,
-                                      ),
+                                      style: AppTheme.of(context).captionStyle
+                                          .copyWith(
+                                            color: AppTheme.of(
+                                              context,
+                                            ).accentDeep,
+                                            fontSize: 12,
+                                          ),
                                     ),
                                   ),
                                 ],
@@ -151,7 +156,7 @@ class VoucherTicket extends StatelessWidget {
                             true)
                           Text(
                             voucher.partnerLocation ?? offer!.partnerLocation!,
-                            style: AppTheme.captionStyle,
+                            style: AppTheme.of(context).captionStyle,
                           ),
                         Text(
                           cancelled
@@ -161,7 +166,7 @@ class VoucherTicket extends StatelessWidget {
                                     ? 'Used in store'
                                     : 'Used ${DateFormat('d MMM yyyy').format(voucher.redeemedAt!.toLocal())}'
                               : '${ready ? 'Valid until' : 'Expired'} ${DateFormat('d MMM yyyy').format(voucher.expiresAt.toLocal())}',
-                          style: AppTheme.captionStyle,
+                          style: AppTheme.of(context).captionStyle,
                         ),
                         if (ready) ...[
                           const SizedBox(height: 10),

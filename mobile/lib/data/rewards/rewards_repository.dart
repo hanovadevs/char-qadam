@@ -77,7 +77,8 @@ class RewardsRepository {
       await cacheService.cacheData(cacheKey, list);
       return list.map(OfferModel.fromJson).toList();
     } catch (e) {
-      if (e is DioException && (e.response?.statusCode == 401 || e.response?.statusCode == 403)) {
+      if (e is DioException &&
+          (e.response?.statusCode == 401 || e.response?.statusCode == 403)) {
         throw Exception('Please sign in again to access this data.');
       }
       final cached = await cacheService.getCachedData(cacheKey);

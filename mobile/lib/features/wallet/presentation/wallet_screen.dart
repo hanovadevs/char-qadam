@@ -120,7 +120,10 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Your little win.', style: AppTheme.largeTitleStyle),
+              Text(
+                'Your little win.',
+                style: AppTheme.of(context).largeTitleStyle,
+              ),
               const CompanionGuide(
                 clip: 'point',
                 message:
@@ -129,16 +132,16 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
               const SizedBox(height: 8),
               Text(
                 voucher.offerTitle,
-                style: AppTheme.headlineStyle,
+                style: AppTheme.of(context).headlineStyle,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppTheme.surface,
+                  color: AppTheme.of(context).surface,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppTheme.hairline),
+                  border: Border.all(color: AppTheme.of(context).hairline),
                 ),
                 child: Semantics(
                   label:
@@ -147,7 +150,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                     data: voucher.shortCode,
                     version: QrVersions.auto,
                     size: 200,
-                    backgroundColor: AppTheme.surface,
+                    backgroundColor: AppTheme.of(context).surface,
                   ),
                 ),
               ),
@@ -166,15 +169,15 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Show this at checkout. The store confirms and uses your voucher once.',
                 textAlign: TextAlign.center,
-                style: AppTheme.captionStyle,
+                style: AppTheme.of(context).captionStyle,
               ),
               const SizedBox(height: 8),
               Text(
                 'Expires ${DateFormat('d MMM yyyy, h:mm a').format(voucher.expiresAt.toLocal())}',
-                style: AppTheme.captionStyle,
+                style: AppTheme.of(context).captionStyle,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
@@ -237,7 +240,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
     final header = <Widget>[
       const CozyPageHeading(
         title: 'Wallet',
-        subtitle: 'Good things,\ncollected.',
+        subtitle: 'Your saved vouchers',
         pose: 'letter',
         compact: true,
       ),
@@ -307,11 +310,34 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                 for (final type in voucherTypes.entries)
                   PopupMenuItem(value: type.key, child: Text(type.value)),
               ],
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(
-                  voucherTypes[_discountType] ?? 'Discount type',
-                  style: AppTheme.headlineStyle,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: AppTheme.of(context).surface,
+                  border: Border.all(color: AppTheme.of(context).hairline),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.tune_rounded,
+                      size: 18,
+                      color: AppTheme.of(context).accentDeep,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      voucherTypes[_discountType] ?? 'Discount type',
+                      style: AppTheme.of(context).captionStyle.copyWith(
+                        color: AppTheme.of(context).inkPrimary,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(Icons.expand_more_rounded, size: 18),
+                  ],
                 ),
               ),
             ),
@@ -333,8 +359,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
       if (highlighted && state.selectedStatus == 'active')
         const CompanionGuide(
           clip: 'point',
-          message:
-              'Your reward is right here! Tap Show voucher when you’re at the store.',
+          message: 'At the store, tap Show voucher.',
         ),
       if (state.errorMessage != null)
         StatusNotice(

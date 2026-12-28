@@ -51,9 +51,9 @@ class RewardCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppTheme.surface,
+        color: AppTheme.of(context).surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.hairline),
+        border: Border.all(color: AppTheme.of(context).hairline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -68,13 +68,13 @@ class RewardCard extends StatelessWidget {
                   height: 108,
                   clipBehavior: Clip.antiAlias,
                   decoration: BoxDecoration(
-                    color: AppTheme.peachWash,
+                    color: AppTheme.of(context).peachWash,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: offer.partnerCoverImageUrl == null
-                      ? const Icon(
+                      ? Icon(
                           Icons.card_giftcard_rounded,
-                          color: AppTheme.accentSolid,
+                          color: AppTheme.of(context).accentSolid,
                           size: 30,
                         )
                       : Image.network(
@@ -83,9 +83,9 @@ class RewardCard extends StatelessWidget {
                           cacheWidth: 256,
                           semanticLabel:
                               '${offer.partnerName ?? 'Store'} cover',
-                          errorBuilder: (_, _, _) => const Icon(
+                          errorBuilder: (_, _, _) => Icon(
                             Icons.storefront_rounded,
-                            color: AppTheme.accentSolid,
+                            color: AppTheme.of(context).accentSolid,
                           ),
                         ),
                 ),
@@ -106,24 +106,29 @@ class RewardCard extends StatelessWidget {
                     else if (showCover)
                       Text(
                         offer.partnerName ?? 'Stepsy partner',
-                        style: AppTheme.captionStyle,
+                        style: AppTheme.of(context).captionStyle,
                       ),
                     const SizedBox(height: 4),
                     Text(
                       discountLabel(offer.discountType, offer.discountValue),
-                      style: AppTheme.titleStyle.copyWith(fontSize: 23),
+                      style: AppTheme.of(
+                        context,
+                      ).titleStyle.copyWith(fontSize: 23),
                     ),
-                    Text(offer.title, style: AppTheme.headlineStyle),
+                    Text(
+                      offer.title,
+                      style: AppTheme.of(context).headlineStyle,
+                    ),
                     const SizedBox(height: 6),
                     if (offer.endsAt != null && !offer.alreadyRedeemed)
                       Text(
                         'Ends ${DateFormat.MMMd().format(offer.endsAt!.toLocal())}',
-                        style: AppTheme.captionStyle,
+                        style: AppTheme.of(context).captionStyle,
                       ),
                     if (offer.alreadyRedeemed)
-                      const Text(
+                      Text(
                         'Claimed · One per account',
-                        style: AppTheme.captionStyle,
+                        style: AppTheme.of(context).captionStyle,
                       ),
                   ],
                 ),
@@ -153,7 +158,7 @@ class RewardCard extends StatelessWidget {
                       if (offer.minBasket != null && offer.minBasket! > 0)
                         'Min. spend Rs ${number.format(offer.minBasket)}',
                     ].join(' · '),
-                    style: AppTheme.captionStyle,
+                    style: AppTheme.of(context).captionStyle,
                   ),
                 ),
                 if (location != null)
@@ -179,8 +184,8 @@ class RewardCard extends StatelessWidget {
                 children: [
                   Text(
                     '${number.format(offer.pointsCost)} pts',
-                    style: AppTheme.headlineStyle.copyWith(
-                      color: AppTheme.accentDeep,
+                    style: AppTheme.of(context).headlineStyle.copyWith(
+                      color: AppTheme.of(context).accentDeep,
                     ),
                   ),
                   if (!ready && !offer.alreadyRedeemed)
@@ -192,7 +197,7 @@ class RewardCard extends StatelessWidget {
                           : balance == null
                           ? 'Checking balance'
                           : '${number.format(missing)} pts to go',
-                      style: AppTheme.captionStyle,
+                      style: AppTheme.of(context).captionStyle,
                     ),
                 ],
               ),
@@ -200,11 +205,11 @@ class RewardCard extends StatelessWidget {
                 key: ValueKey('redeem-${offer.id}'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: ready || offer.alreadyRedeemed
-                      ? AppTheme.accentSolid
-                      : AppTheme.sageWash,
+                      ? AppTheme.of(context).accentSolid
+                      : AppTheme.of(context).sageWash,
                   foregroundColor: ready || offer.alreadyRedeemed
-                      ? AppTheme.onDeep
-                      : AppTheme.accentDeep,
+                      ? AppTheme.of(context).onDeep
+                      : AppTheme.of(context).accentDeep,
                   minimumSize: const Size(124, 42),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 18,

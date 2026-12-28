@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:ui' as ui;
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:qadam/core/services/store_location.dart';
 import 'package:qadam/core/theme/app_theme.dart';
 import 'package:qadam/data/activity/activity_repository.dart';
+import 'package:qadam/data/api/api_client.dart';
 import 'package:qadam/data/auth/auth_state_provider.dart';
 import 'package:qadam/data/models/activity_models.dart';
 import 'package:qadam/data/models/offer_models.dart';
@@ -20,6 +22,7 @@ import 'package:qadam/features/activity/providers/activity_provider.dart';
 import 'package:qadam/features/companion/experience_provider.dart';
 import 'package:qadam/features/companion/companion.dart';
 import 'package:qadam/features/points/providers/points_provider.dart';
+import 'package:qadam/features/guided_tour/tour_provider.dart';
 import 'package:qadam/features/rewards/providers/rewards_provider.dart';
 import 'package:qadam/features/rewards/presentation/reward_card.dart';
 import 'package:qadam/features/rewards/presentation/reward_fireworks.dart';
@@ -182,23 +185,33 @@ class PreviewWalletRepository implements WalletRepository {
 }
 
 class PreviewAuth extends StateNotifier<AuthState> implements AuthNotifier {
-  PreviewAuth({AuthStatus status = AuthStatus.authenticated})
-    : super(
-        AuthState(
-          status: status,
-          googleName: 'Ayesha',
-          user: UserModel(
-            id: 'preview-user',
-            email: 'preview@example.com',
-            status: 'ACTIVE',
-            country: 'PK',
-            timezone: 'Asia/Karachi',
-            createdAt: DateTime(2026, 9),
-          ),
-        ),
-      );
+  PreviewAuth({
+    AuthStatus status = AuthStatus.authenticated,
+    bool? leaderboardVisible,
+  }) : super(
+         AuthState(
+           status: status,
+           googleName: 'Ayesha',
+           user: UserModel(
+             id: 'preview-user',
+             email: 'preview@example.com',
+             status: 'ACTIVE',
+             country: 'PK',
+             leaderboardVisible: leaderboardVisible,
+             timezone: 'Asia/Karachi',
+             createdAt: DateTime(2026, 9),
+           ),
+         ),
+       );
   void updateStatus(AuthStatus status) =>
       state = state.copyWith(status: status);
+
+  @override
+  Future<void> rememberDisplayName(String userId, String name) async {
+    if (state.user?.id == userId) {
+      state = state.copyWith(user: state.user?.copyWith(displayName: name));
+    }
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -232,6 +245,7 @@ Future<ProviderContainer> mountPreview(
   double textScale = 1,
   PreviewRewards? rewards,
   PreviewAuth? auth,
+  ApiClient? api,
   bool used = false,
   bool disableAnimations = true,
   String? initialPath,
@@ -245,6 +259,7 @@ Future<ProviderContainer> mountPreview(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        if (api != null) apiClientProvider.overrideWithValue(api),
         authStateProvider.overrideWith((ref) => auth ?? PreviewAuth()),
         onboardingCompleteProvider.overrideWith((ref) async => true),
         activityProvider.overrideWith(
@@ -285,6 +300,80 @@ Future<ProviderContainer> mountPreview(
     await tester.pump(const Duration(milliseconds: 200));
   }
   return container;
+}
+
+class PreviewProfileApi implements ApiClient {
+  String? savedName;
+  String? invitedEmail;
+  bool incoming = true;
+
+  @override
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) async {
+    final Object result = switch (path) {
+      '/friends/requests' => <Map<String, dynamic>>[
+        if (incoming) {'id': 'preview-invite', 'sender_name': 'Sana'},
+      ],
+      '/friends' => <String, dynamic>{
+        'today': '2026-12-28',
+        'target_days': 5,
+        'qualifying_steps': 1000,
+        'friends': [],
+      },
+      _ => throw StateError('Unexpected GET $path'),
+    };
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      data: result as T,
+    );
+  }
+
+  @override
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) async {
+    if (path == '/friends/requests') {
+      invitedEmail = (data as Map<String, dynamic>)['email'] as String;
+    } else if (path == '/friends/requests/preview-invite/accept') {
+      incoming = false;
+    } else {
+      throw StateError('Unexpected POST $path');
+    }
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      statusCode: 204,
+    );
+  }
+
+  @override
+  Future<Response<T>> patch<T>(
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) async {
+    expect(path, '/users/me');
+    savedName = (data as Map<String, dynamic>)['display_name'] as String;
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      data:
+          <String, dynamic>{
+                'id': 'preview-user',
+                'email': 'preview@example.com',
+                'display_name': savedName,
+              }
+              as T,
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 Future<void> reveal(WidgetTester tester, Finder finder) async {
@@ -329,6 +418,48 @@ Future<void> capture(WidgetTester tester, String name) async {
 }
 
 void main() {
+  testWidgets(
+    'Edit profile saves display name and updates profile immediately',
+    (tester) async {
+      final api = PreviewProfileApi();
+      await mountPreview(tester, initialPath: '/profile', api: api);
+      await tester.tap(find.text('Edit profile'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField), '  Ayesha Khan  ');
+      await tester.tap(find.text('Save display name'));
+      await tester.pumpAndSettle();
+      expect(api.savedName, 'Ayesha Khan');
+      expect(find.text('Ayesha Khan'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'Steps opens Friends directly and requests can be sent and accepted',
+    (tester) async {
+      final api = PreviewProfileApi();
+      final app = await mountPreview(
+        tester,
+        initialPath: '/steps',
+        api: api,
+        auth: PreviewAuth(leaderboardVisible: false),
+      );
+      await app.read(guidedTourProvider.notifier).finish(skipped: true);
+      await tester.pumpAndSettle();
+      expect(find.text('New friend request'), findsOneWidget);
+      await tester.tap(find.text('Friends'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sana'), findsOneWidget);
+      await tester.tap(find.text('Accept'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sana'), findsNothing);
+      await tester.enterText(find.byType(TextField), 'friend@example.com');
+      await tester.tap(find.text('Send invite'));
+      await tester.pumpAndSettle();
+      expect(api.invitedEmail, 'friend@example.com');
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(
     () => SharedPreferences.setMockInitialValues({
@@ -472,47 +603,45 @@ void main() {
     },
   );
 
-  testWidgets('Pip guides a real offer through explicit confirmation to its QR', (
-    tester,
-  ) async {
-    final rewards = PreviewRewards();
-    await mountPreview(tester, initialPath: '/rewards', rewards: rewards);
-    await reveal(tester, find.text('Help me choose'));
-    await tester.tap(find.text('Help me choose'));
-    await tester.pumpAndSettle();
-    expect(find.text(previewOffer.description!), findsOneWidget);
-    expect(rewards.purchases, 0);
-    await reveal(tester, find.text('Redeem for 200 points'));
-    await tester.tap(find.text('Redeem for 200 points'));
-    await tester.pumpAndSettle();
-    expect(find.text('Make it yours.'), findsOneWidget);
-    expect(
-      rewards.purchases,
-      0,
-      reason: 'The character cannot purchase without explicit confirmation',
-    );
-    await reveal(tester, find.text('Confirm & redeem'));
-    await tester.tap(find.text('Confirm & redeem'));
-    await tester.pumpAndSettle();
-    expect(rewards.purchases, 1);
-    expect(find.text('Good things,\ncollected.'), findsOneWidget);
-    expect(
-      find.text(
-        'Your reward is right here! Tap Show voucher when you’re at the store.',
-      ),
-      findsOneWidget,
-    );
-    await reveal(tester, find.text('Show voucher'));
-    await tester.tap(find.text('Show voucher'));
-    await tester.pumpAndSettle();
-    expect(find.text(previewVoucher.shortCode), findsWidgets);
-    expect(
-      find.text('At the store? Let the team scan this code or enter it below.'),
-      findsOneWidget,
-    );
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
+  testWidgets(
+    'Pip guides a real offer through explicit confirmation to its QR',
+    (tester) async {
+      final rewards = PreviewRewards();
+      await mountPreview(tester, initialPath: '/rewards', rewards: rewards);
+      await reveal(tester, find.text('Help me choose'));
+      await tester.tap(find.text('Help me choose'));
+      await tester.pumpAndSettle();
+      expect(find.text(previewOffer.description!), findsOneWidget);
+      expect(rewards.purchases, 0);
+      await reveal(tester, find.text('Redeem for 200 points'));
+      await tester.tap(find.text('Redeem for 200 points'));
+      await tester.pumpAndSettle();
+      expect(find.text('Make it yours.'), findsOneWidget);
+      expect(
+        rewards.purchases,
+        0,
+        reason: 'The character cannot purchase without explicit confirmation',
+      );
+      await reveal(tester, find.text('Confirm & redeem'));
+      await tester.tap(find.text('Confirm & redeem'));
+      await tester.pumpAndSettle();
+      expect(rewards.purchases, 1);
+      expect(find.text('Your saved vouchers'), findsOneWidget);
+      expect(find.text('At the store, tap Show voucher.'), findsOneWidget);
+      await reveal(tester, find.text('Show voucher'));
+      await tester.tap(find.text('Show voucher'));
+      await tester.pumpAndSettle();
+      expect(find.text(previewVoucher.shortCode), findsWidgets);
+      expect(
+        find.text(
+          'At the store? Let the team scan this code or enter it below.',
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
   testWidgets('voucher filters combine discount, points and minimum spend', (
     tester,
@@ -546,7 +675,7 @@ void main() {
     await reveal(tester, find.text('Filters'));
     await tester.tap(find.text('Filters'));
     await tester.pumpAndSettle();
-      await capture(tester, 'voucher-filters');
+    await capture(tester, 'voucher-filters');
     await tester.tap(
       find.byKey(const ValueKey('voucher-filter-Discount type')),
     );
@@ -874,7 +1003,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pump();
-      expect(find.text('Good things,\ncollected.'), findsOneWidget);
+      expect(find.text('Your saved vouchers'), findsOneWidget);
       expect(find.byType(RewardFireworks), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 450));
       await capture(tester, 'reward-fireworks');
@@ -903,7 +1032,7 @@ void main() {
       await reveal(tester, find.text('Confirm & redeem'));
       await tester.tap(find.text('Confirm & redeem'));
       await tester.pumpAndSettle();
-      expect(find.text('Good things,\ncollected.'), findsOneWidget);
+      expect(find.text('Your saved vouchers'), findsOneWidget);
       expect(find.text('Reward unlocked. It’s right here.'), findsOneWidget);
       expect(rewards.purchases, 1);
       expect(rewards.acknowledgements, 1);

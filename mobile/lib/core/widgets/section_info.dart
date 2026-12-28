@@ -16,7 +16,7 @@ class SectionInfo extends StatelessWidget {
   Widget build(BuildContext context) => IconButton(
     tooltip: title,
     icon: const Icon(CupertinoIcons.info_circle, size: 18),
-    color: AppTheme.inkSecondary,
+    color: AppTheme.of(context).inkSecondary,
     onPressed: () => showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
@@ -29,9 +29,9 @@ class SectionInfo extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(title, style: AppTheme.titleStyle),
+              Text(title, style: AppTheme.of(context).titleStyle),
               const SizedBox(height: 12),
-              Text(message, style: AppTheme.bodyStyle),
+              Text(message, style: AppTheme.of(context).bodyStyle),
               if (actions.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 ...actions,

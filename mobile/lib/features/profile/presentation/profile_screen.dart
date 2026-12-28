@@ -9,6 +9,8 @@ import 'package:intl/intl.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../../core/services/haptics_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/theme_mode_provider.dart';
+import '../../../core/services/user_error.dart';
 import '../../../core/widgets/cozy_scene.dart';
 import '../../../core/widgets/stepsy_ui.dart';
 import '../../companion/experience_provider.dart';
@@ -18,6 +20,7 @@ import '../../../data/activity/health_service.dart';
 import '../../../data/auth/auth_state_provider.dart';
 import '../../auth/presentation/sign_out_confirmation.dart';
 import '../../../data/profile/profile_repository.dart';
+import '../../leaderboard/providers/friend_requests_provider.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -28,6 +31,23 @@ class ProfileScreen extends ConsumerStatefulWidget {
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool _isUpdating = false;
+
+  void _editName() {
+    final auth = ref.read(authStateProvider);
+    final user = auth.user;
+    if (user == null) return;
+    showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => _EditNameSheet(
+        userId: user.id,
+        initialName: user.displayName ?? auth.googleName ?? '',
+      ),
+    );
+  }
 
   void _showEditProfileBottomSheet(BuildContext context) {
     final user = ref.read(authStateProvider).user;
@@ -41,7 +61,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppTheme.surface,
+      backgroundColor: AppTheme.of(context).surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(AppTheme.radiusLg),
@@ -64,50 +84,50 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppTheme.hairline,
+                    color: AppTheme.of(context).hairline,
                     borderRadius: BorderRadius.circular(AppTheme.radiusPill),
                   ),
                 ),
               ),
               const SizedBox(height: 20),
-              const Text(
+              Text(
                 'Edit preferences',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: AppTheme.inkPrimary,
+                  color: AppTheme.of(context).inkPrimary,
                   letterSpacing: -0.3,
                 ),
               ),
               const SizedBox(height: 18),
-              const Text(
+              Text(
                 'Country code (ISO-2)',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: AppTheme.inkSecondary,
+                  color: AppTheme.of(context).inkSecondary,
                 ),
               ),
               const SizedBox(height: 6),
               TextField(
                 controller: countryController,
-                decoration: const InputDecoration(hintText: 'e.g. PK, US, GB'),
+                decoration: const InputDecoration(
+                  hintText: 'Two-letter country code',
+                ),
               ),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 'Timezone',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: AppTheme.inkSecondary,
+                  color: AppTheme.of(context).inkSecondary,
                 ),
               ),
               const SizedBox(height: 6),
               TextField(
                 controller: timezoneController,
-                decoration: const InputDecoration(
-                  hintText: 'e.g. Asia/Karachi, UTC',
-                ),
+                decoration: const InputDecoration(hintText: 'Your timezone'),
               ),
               const SizedBox(height: 24),
               Row(
@@ -151,10 +171,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           );
                         } catch (e) {
                           messenger.showSnackBar(
-                            SnackBar(
-                              content: Text('Error: ${e.toString()}'),
-                              backgroundColor: AppTheme.destructive,
-                            ),
+                            SnackBar(content: Text(userError(e))),
                           );
                         } finally {
                           if (mounted) setState(() => _isUpdating = false);
@@ -183,7 +200,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppTheme.surface,
+      backgroundColor: AppTheme.of(context).surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(AppTheme.radiusLg),
@@ -200,27 +217,27 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppTheme.hairline,
+                  color: AppTheme.of(context).hairline,
                   borderRadius: BorderRadius.circular(AppTheme.radiusPill),
                 ),
               ),
             ),
             const SizedBox(height: 20),
-            const Text(
+            Text(
               'Delete account',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppTheme.destructive,
+                color: AppTheme.of(context).destructive,
                 letterSpacing: -0.3,
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'This permanently deletes your profile, synced step history and support conversations. Active vouchers are cancelled and you will be signed out. De-identified reward transactions and device records remain for accounting and duplicate-reward prevention. This cannot be undone.',
               style: TextStyle(
                 fontSize: 14,
-                color: AppTheme.inkSecondary,
+                color: AppTheme.of(context).inkSecondary,
                 height: 1.4,
               ),
             ),
@@ -242,8 +259,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 Expanded(
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.destructive,
-                      foregroundColor: AppTheme.surface,
+                      backgroundColor: AppTheme.of(context).destructive,
+                      foregroundColor: AppTheme.of(context).surface,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                       ),
@@ -255,13 +272,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       try {
                         final repo = ref.read(profileRepositoryProvider);
                         await repo.deleteAccount();
-                        await ref.read(authStateProvider.notifier).logoutAfterAccountDeletion();
+                        await ref
+                            .read(authStateProvider.notifier)
+                            .logoutAfterAccountDeletion();
                       } catch (e) {
                         messenger.showSnackBar(
-                          SnackBar(
-                            content: Text('Error: ${e.toString()}'),
-                            backgroundColor: AppTheme.destructive,
-                          ),
+                          SnackBar(content: Text(userError(e))),
                         );
                       } finally {
                         if (mounted) setState(() => _isUpdating = false);
@@ -299,7 +315,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         children: [
           const CozyPageHeading(
             title: 'You',
-            subtitle: 'Your pace.\nYour space.',
+            subtitle: 'Profile and settings',
             pose: 'wave',
             compact: true,
           ),
@@ -308,24 +324,35 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                _buildAvatar(auth.googlePhotoUrl, auth.googleName, user?.email),
+                _buildAvatar(
+                  auth.googlePhotoUrl,
+                  user?.displayName ?? auth.googleName,
+                  user?.email,
+                ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        auth.googleName?.isNotEmpty == true
-                            ? auth.googleName!
-                            : 'Stepsy member',
-                        style: AppTheme.headlineStyle,
+                        user?.displayName ??
+                            (auth.googleName?.isNotEmpty == true
+                                ? auth.googleName!
+                                : 'Stepsy member'),
+                        style: AppTheme.of(context).headlineStyle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const Text(
+                      Text(
                         'Walking member',
-                        style: AppTheme.captionStyle,
+                        style: AppTheme.of(context).captionStyle,
                       ),
+                      if (user != null)
+                        TextButton(
+                          onPressed: _editName,
+                          style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                          child: const Text('Edit profile'),
+                        ),
                     ],
                   ),
                 ),
@@ -346,6 +373,23 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   onTap: () => showExperienceSettings(context),
                 ),
                 const Divider(),
+                if (user?.leaderboardVisible != null) ...[
+                  _buildSettingRow(
+                    icon: CupertinoIcons.person_2,
+                    title: 'Friends',
+                    trailing: switch (ref
+                            .watch(friendRequestsProvider)
+                            .valueOrNull
+                            ?.length ??
+                        0) {
+                      0 => null,
+                      1 => '1 request',
+                      final count => '$count requests',
+                    },
+                    onTap: () => context.push('/friends'),
+                  ),
+                  const Divider(),
+                ],
                 _buildSettingRow(
                   icon: CupertinoIcons.chart_bar,
                   title: 'Progress & activity',
@@ -371,14 +415,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
+                                Text(
                                   'Motion & fitness access',
-                                  style: AppTheme.titleStyle,
+                                  style: AppTheme.of(context).titleStyle,
                                 ),
                                 const SizedBox(height: 12),
-                                const Text(
+                                Text(
                                   'Allow physical activity, notifications and background activity so Stepsy can count your walks. You can stop tracking from its notification and resume in Steps.',
-                                  style: AppTheme.bodyStyle,
+                                  style: AppTheme.of(context).bodyStyle,
                                 ),
                                 const SizedBox(height: 20),
                                 ElevatedButton(
@@ -401,6 +445,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   icon: CupertinoIcons.slider_horizontal_3,
                   title: 'Preferences',
                   onTap: () => _showEditProfileBottomSheet(context),
+                ),
+                const Divider(),
+                _buildSettingRow(
+                  icon: Icons.palette_outlined,
+                  title: 'Appearance',
+                  trailing: switch (ref.watch(themeModeProvider)) {
+                    ThemeMode.system => 'System',
+                    ThemeMode.light => 'Light',
+                    ThemeMode.dark => 'Dark',
+                  },
+                  onTap: () => showAppearanceSettings(context),
                 ),
                 const Divider(),
                 _buildSettingRow(
@@ -446,14 +501,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Account details',
-                              style: AppTheme.titleStyle,
+                              style: AppTheme.of(context).titleStyle,
                             ),
                             const SizedBox(height: 16),
                             SelectableText(
                               user?.email ?? 'Email unavailable',
-                              style: AppTheme.bodyStyle,
+                              style: AppTheme.of(context).bodyStyle,
                             ),
                             const SizedBox(height: 16),
                             _buildDetailRow('Country', user?.country ?? 'PK'),
@@ -499,8 +554,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 _buildSettingRow(
                   icon: CupertinoIcons.trash,
                   title: 'Delete account',
-                  titleColor: AppTheme.destructive,
-                  iconColor: AppTheme.destructive,
+                  titleColor: AppTheme.of(context).destructive,
+                  iconColor: AppTheme.of(context).destructive,
                   onTap: () => _confirmDeleteAccount(context),
                 ),
               ],
@@ -515,9 +570,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Stepsy · By Hanova Devs',
-            style: AppTheme.captionStyle,
+            style: AppTheme.of(context).captionStyle,
             textAlign: TextAlign.center,
           ),
         ],
@@ -541,7 +596,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         child: Row(
           children: [
-            Icon(icon, size: 20, color: iconColor ?? AppTheme.inkSecondary),
+            Icon(
+              icon,
+              size: 20,
+              color: iconColor ?? AppTheme.of(context).inkSecondary,
+            ),
             const SizedBox(width: 14),
             Expanded(
               child: Text(
@@ -550,19 +609,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   fontSize: 15,
                   fontWeight: FontWeight.w500,
                   letterSpacing: -0.2,
-                  color: titleColor ?? AppTheme.inkPrimary,
+                  color: titleColor ?? AppTheme.of(context).inkPrimary,
                 ),
               ),
             ),
             if (trailing != null)
               Padding(
                 padding: const EdgeInsetsDirectional.only(end: 8),
-                child: Text(trailing, style: AppTheme.captionStyle),
+                child: Text(trailing, style: AppTheme.of(context).captionStyle),
               ),
-            const Icon(
+            Icon(
               CupertinoIcons.chevron_forward,
               size: 14,
-              color: AppTheme.inkTertiary,
+              color: AppTheme.of(context).inkTertiary,
             ),
           ],
         ),
@@ -576,15 +635,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final seed = (name != null && name.isNotEmpty)
         ? name
         : (email != null && email.isNotEmpty ? email : '?');
-    final initial = seed.substring(0, 1).toUpperCase();
+    final initial = seed.characters.first.toUpperCase();
 
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: AppTheme.sageWash,
+        color: AppTheme.of(context).sageWash,
         shape: BoxShape.circle,
-        border: Border.all(color: AppTheme.hairline, width: 1),
+        border: Border.all(color: AppTheme.of(context).hairline, width: 1),
         image: hasPhoto
             ? DecorationImage(image: NetworkImage(photoUrl), fit: BoxFit.cover)
             : null,
@@ -594,10 +653,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ? null
           : Text(
               initial,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: AppTheme.inkPrimary,
+                color: AppTheme.of(context).inkPrimary,
               ),
             ),
     );
@@ -611,18 +670,125 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 13, color: AppTheme.inkSecondary),
+          style: TextStyle(
+            fontSize: 13,
+            color: AppTheme.of(context).inkSecondary,
+          ),
         ),
         Text(
           value,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w500,
-            color: AppTheme.inkPrimary,
+            color: AppTheme.of(context).inkPrimary,
             letterSpacing: -0.1,
           ),
         ),
       ],
     );
   }
+}
+
+class _EditNameSheet extends ConsumerStatefulWidget {
+  const _EditNameSheet({required this.userId, required this.initialName});
+
+  final String userId;
+  final String initialName;
+
+  @override
+  ConsumerState<_EditNameSheet> createState() => _EditNameSheetState();
+}
+
+class _EditNameSheetState extends ConsumerState<_EditNameSheet> {
+  final _formKey = GlobalKey<FormState>();
+  late final _name = TextEditingController(text: widget.initialName);
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_saving || !_formKey.currentState!.validate()) return;
+    final name = _name.text.trim();
+    final auth = ref.read(authStateProvider.notifier);
+    final repository = ref.read(profileRepositoryProvider);
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final updated = await repository.updateProfile(displayName: name);
+      if (updated.id != widget.userId || updated.displayName != name) {
+        throw StateError('Profile update was not confirmed');
+      }
+      if (!mounted) return;
+      await auth.rememberDisplayName(updated.id, name);
+      if (!mounted) return;
+      setState(() => _saving = false);
+      Navigator.pop(context);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = 'Could not save your display name. Try again.';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_saving,
+    child: SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        24,
+        4,
+        24,
+        24 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Edit profile', style: AppTheme.of(context).titleStyle),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _name,
+              enabled: !_saving,
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.done,
+              decoration: const InputDecoration(labelText: 'Display name'),
+              validator: (value) {
+                final name = value?.trim() ?? '';
+                if (name.isEmpty) return 'Enter a display name';
+                if (name.runes.length > 50) return 'Use 50 characters or fewer';
+                if (RegExp(
+                  r'[\x00-\x1F\x7F-\x9F\u2028\u2029]',
+                ).hasMatch(name)) {
+                  return 'Keep your display name on one line';
+                }
+                return null;
+              },
+              onFieldSubmitted: (_) => _save(),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              StatusNotice(_error!),
+            ],
+            const SizedBox(height: 18),
+            FilledButton(
+              onPressed: _saving ? null : _save,
+              child: Text(_saving ? 'Saving…' : 'Save display name'),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

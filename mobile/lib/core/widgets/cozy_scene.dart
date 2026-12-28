@@ -26,7 +26,7 @@ class StepsyBrand extends StatelessWidget {
           'Stepsy',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: AppTheme.titleStyle.copyWith(fontSize: size),
+          style: AppTheme.of(context).titleStyle.copyWith(fontSize: size),
         ),
       ),
     ],
@@ -60,15 +60,15 @@ class CozyAppBar extends ConsumerWidget implements PreferredSizeWidget {
             padding: const EdgeInsetsDirectional.only(end: 16),
             child: TextButton(
               style: TextButton.styleFrom(
-                backgroundColor: AppTheme.sageWash,
+                backgroundColor: AppTheme.of(context).sageWash,
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 minimumSize: const Size(48, 36),
               ),
               onPressed: () => context.go('/points'),
               child: Text(
                 '${balance ?? '—'} pts',
-                style: AppTheme.headlineStyle.copyWith(
-                  color: AppTheme.accentDeep,
+                style: AppTheme.of(context).headlineStyle.copyWith(
+                  color: AppTheme.of(context).accentDeep,
                   fontSize: 14,
                 ),
               ),
@@ -174,7 +174,7 @@ class CozyScene extends StatelessWidget {
               cacheWidth: 900,
             ),
             if (arrival)
-              const Positioned(
+              Positioned(
                 top: 0,
                 left: 0,
                 right: 0,
@@ -185,7 +185,7 @@ class CozyScene extends StatelessWidget {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        AppTheme.surfaceMuted,
+                        AppTheme.of(context).surfaceMuted,
                         Color(0xE6FEF8EC),
                         Color(0x00FEF8EC),
                       ],
@@ -215,7 +215,9 @@ class CozyScene extends StatelessWidget {
                               borderRadius: BorderRadius.circular(100),
                               gradient: RadialGradient(
                                 colors: [
-                                  AppTheme.inkPrimary.withValues(alpha: .18),
+                                  AppTheme.of(
+                                    context,
+                                  ).inkPrimary.withValues(alpha: .18),
                                   Colors.transparent,
                                 ],
                                 radius: .8,
@@ -267,14 +269,13 @@ class CozyPageHeading extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: AppTheme.largeTitleStyle),
+            Text(title, style: AppTheme.of(context).largeTitleStyle),
             SizedBox(height: compact ? 5 : 12),
             Text(
               subtitle,
-              style: AppTheme.titleStyle.copyWith(
-                fontSize: compact ? 17 : 22,
-                height: 1.15,
-              ),
+              style: AppTheme.of(
+                context,
+              ).titleStyle.copyWith(fontSize: compact ? 17 : 22, height: 1.15),
             ),
           ],
         ),
@@ -291,8 +292,8 @@ class CozyPageHeading extends StatelessWidget {
                 child: Container(
                   width: compact ? 94 : 130,
                   height: compact ? 94 : 130,
-                  decoration: const BoxDecoration(
-                    color: AppTheme.peachWash,
+                  decoration: BoxDecoration(
+                    color: AppTheme.of(context).peachWash,
                     shape: BoxShape.circle,
                   ),
                 ),

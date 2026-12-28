@@ -64,11 +64,12 @@ void main() {
       await a.ready;
       expect(a.state.status, 'new');
       await a.start();
-      await a.move(8);
+      final checkpoint = tourStops.indexWhere((stop) => stop.tab == 1);
+      await a.move(checkpoint);
       final resumed = TourController('alice');
       await resumed.ready;
       expect(resumed.state.active, isTrue);
-      expect(resumed.state.index, 8);
+      expect(resumed.state.index, checkpoint);
       await resumed.finish(skipped: true);
       final skipped = TourController('alice');
       await skipped.ready;
@@ -130,7 +131,7 @@ void main() {
         disableAnimations: false,
       );
       await settleTour(tester);
-      expect(find.text('Shall we take a little tour?'), findsOneWidget);
+      expect(find.text('Quick tour'), findsOneWidget);
       for (var i = 0; i < tourStops.length; i++) {
         expect(container.read(guidedTourProvider).index, i);
         final overlay = tester.widget<TourOverlay>(find.byType(TourOverlay));
@@ -147,7 +148,7 @@ void main() {
           isNull,
           reason: 'No layout or routing failures at stop $i',
         );
-        if (tourStops[i].title == 'Look at the details first.' &&
+        if (tourStops[i].target == 'rewards.filters' &&
             const bool.fromEnvironment('CAPTURE_TOUR')) {
           final boundary =
               fixtures.captureKey.currentContext!.findRenderObject()
@@ -214,7 +215,7 @@ void main() {
     await tester.tap(find.text('Replay guided tour'));
     await settleTour(tester);
     expect(container.read(guidedTourProvider).index, 0);
-    expect(find.text('Shall we take a little tour?'), findsOneWidget);
+    expect(find.text('Quick tour'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -226,7 +227,8 @@ void main() {
         initialPath: '/steps',
       );
       await settleTour(tester);
-      await container.read(guidedTourProvider.notifier).move(9);
+      final pointsStop = tourStops.indexWhere((stop) => stop.tab == 1);
+      await container.read(guidedTourProvider.notifier).move(pointsStop);
       await settleTour(tester);
       expect(
         container.read(routerProvider).routeInformationProvider.value.uri.path,
@@ -255,14 +257,15 @@ void main() {
         initialPath: '/steps',
       );
       await settleTour(tester);
-      expect(container.read(guidedTourProvider).index, 10);
+      final pointsStop = tourStops.indexWhere((stop) => stop.tab == 1);
+      expect(container.read(guidedTourProvider).index, pointsStop);
       expect(
         container.read(routerProvider).routeInformationProvider.value.uri.path,
         '/points',
       );
       await tester.tap(find.byTooltip('Previous tour step'));
       await settleTour(tester);
-      expect(container.read(guidedTourProvider).index, 9);
+      expect(container.read(guidedTourProvider).index, pointsStop - 1);
       expect(
         tester.widget<TourOverlay>(find.byType(TourOverlay)).target,
         isNotNull,
@@ -272,7 +275,7 @@ void main() {
   );
 
   for (final size in [const Size(320, 640), const Size(740, 360)]) {
-    for (final index in [0, 7, tourStops.length - 1]) {
+    for (final index in [0, tourStops.length ~/ 2, tourStops.length - 1]) {
       testWidgets(
         'Thought cloud $index fits $size at 200% text with readable scrolling',
         (tester) async {

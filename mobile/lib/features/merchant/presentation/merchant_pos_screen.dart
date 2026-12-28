@@ -82,9 +82,9 @@ class _MerchantPosScreenState extends ConsumerState<MerchantPosScreen> {
     final validation = state.activeValidation;
 
     return Scaffold(
-      backgroundColor: AppTheme.white,
+      backgroundColor: AppTheme.of(context).white,
       appBar: AppBar(
-        backgroundColor: AppTheme.white,
+        backgroundColor: AppTheme.of(context).white,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -92,20 +92,20 @@ class _MerchantPosScreenState extends ConsumerState<MerchantPosScreen> {
               partner?.name.toUpperCase() ?? 'MERCHANT POS TERMINAL',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1.5,
-                color: AppTheme.black,
+                color: AppTheme.of(context).black,
               ),
             ),
             Text(
               authState.user?.email ?? 'VOUCHER VALIDATION & REDEMPTION',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 10,
-                color: AppTheme.grey,
+                color: AppTheme.of(context).grey,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 0.8,
               ),
@@ -138,7 +138,7 @@ class _MerchantPosScreenState extends ConsumerState<MerchantPosScreen> {
       ),
       body: SafeArea(
         child: state.isLoading && partner == null
-            ? const Center(
+            ? Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -148,7 +148,7 @@ class _MerchantPosScreenState extends ConsumerState<MerchantPosScreen> {
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
                         valueColor: AlwaysStoppedAnimation<Color>(
-                          AppTheme.black,
+                          AppTheme.of(context).black,
                         ),
                       ),
                     ),
@@ -160,7 +160,7 @@ class _MerchantPosScreenState extends ConsumerState<MerchantPosScreen> {
                         fontFamily: AppTheme.monoFont,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 1.0,
-                        color: AppTheme.grey,
+                        color: AppTheme.of(context).grey,
                       ),
                     ),
                   ],
@@ -189,19 +189,19 @@ class _MerchantPosScreenState extends ConsumerState<MerchantPosScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
+            Icon(
               Icons.error_outline,
               size: 36,
-              color: AppTheme.accentRed,
+              color: AppTheme.of(context).accentRed,
             ),
             const SizedBox(height: 14),
             Text(
               state.errorMessage ?? 'Merchant terminal error',
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AppTheme.black,
+                color: AppTheme.of(context).black,
               ),
             ),
             const SizedBox(height: 20),
@@ -234,9 +234,9 @@ class _MerchantPosScreenState extends ConsumerState<MerchantPosScreen> {
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: AppTheme.beige,
+            color: AppTheme.of(context).beige,
             borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-            border: Border.all(color: AppTheme.borderDark),
+            border: Border.all(color: AppTheme.of(context).borderDark),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -247,22 +247,22 @@ class _MerchantPosScreenState extends ConsumerState<MerchantPosScreen> {
                   children: [
                     Text(
                       partner.name.toUpperCase(),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1.0,
-                        color: AppTheme.black,
+                        color: AppTheme.of(context).black,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
                     Text(
                       'TERMINAL: ${state.storeId} • ${authState.user?.email ?? "ONLINE"}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10,
                         fontFamily: AppTheme.monoFont,
                         fontWeight: FontWeight.w600,
-                        color: AppTheme.grey,
+                        color: AppTheme.of(context).grey,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -273,16 +273,16 @@ class _MerchantPosScreenState extends ConsumerState<MerchantPosScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppTheme.black,
+                  color: AppTheme.of(context).black,
                   borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                 ),
-                child: const Text(
+                child: Text(
                   'ACTIVE',
                   style: TextStyle(
                     fontSize: 9,
                     fontFamily: AppTheme.monoFont,
                     fontWeight: FontWeight.w700,
-                    color: AppTheme.white,
+                    color: AppTheme.of(context).white,
                   ),
                 ),
               ),
@@ -296,23 +296,26 @@ class _MerchantPosScreenState extends ConsumerState<MerchantPosScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppTheme.white,
+              color: AppTheme.of(context).white,
               borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-              border: Border.all(color: AppTheme.accentRed, width: 1.5),
+              border: Border.all(
+                color: AppTheme.of(context).accentRed,
+                width: 1.5,
+              ),
             ),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.error_outline,
-                  color: AppTheme.accentRed,
+                  color: AppTheme.of(context).accentRed,
                   size: 18,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     state.errorMessage!,
-                    style: const TextStyle(
-                      color: AppTheme.accentRed,
+                    style: TextStyle(
+                      color: AppTheme.of(context).accentRed,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                     ),
@@ -328,23 +331,23 @@ class _MerchantPosScreenState extends ConsumerState<MerchantPosScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppTheme.offWhite,
+              color: AppTheme.of(context).offWhite,
               borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-              border: Border.all(color: AppTheme.black, width: 1.5),
+              border: Border.all(color: AppTheme.of(context).black, width: 1.5),
             ),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.check_circle_outline,
-                  color: AppTheme.black,
+                  color: AppTheme.of(context).black,
                   size: 18,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     state.successMessage!,
-                    style: const TextStyle(
-                      color: AppTheme.black,
+                    style: TextStyle(
+                      color: AppTheme.of(context).black,
                       fontFamily: AppTheme.monoFont,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -364,13 +367,13 @@ class _MerchantPosScreenState extends ConsumerState<MerchantPosScreen> {
           label: const Text('Scan customer QR'),
         ),
         const SizedBox(height: 12),
-        const Text(
+        Text(
           'SCAN OR ENTER CUSTOMER VOUCHER CODE',
           style: TextStyle(
             fontSize: 10,
             fontWeight: FontWeight.w700,
             letterSpacing: 1.0,
-            color: AppTheme.grey,
+            color: AppTheme.of(context).grey,
           ),
         ),
         const SizedBox(height: 6),
@@ -386,7 +389,7 @@ class _MerchantPosScreenState extends ConsumerState<MerchantPosScreen> {
                   fontSize: 14,
                   letterSpacing: 1.5,
                 ),
-                decoration: const InputDecoration(hintText: 'SR-XXXX-XXXX'),
+                decoration: const InputDecoration(hintText: 'Voucher code'),
                 onFieldSubmitted: (_) => _validateCode(),
               ),
             ),
@@ -407,12 +410,14 @@ class _MerchantPosScreenState extends ConsumerState<MerchantPosScreen> {
         ElevatedButton(
           onPressed: state.isLoading ? null : _validateCode,
           child: state.isLoading
-              ? const SizedBox(
+              ? SizedBox(
                   width: 18,
                   height: 18,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(AppTheme.white),
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      AppTheme.of(context).white,
+                    ),
                   ),
                 )
               : const Text('VALIDATE VOUCHER'),
@@ -424,9 +429,12 @@ class _MerchantPosScreenState extends ConsumerState<MerchantPosScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppTheme.beige,
+              color: AppTheme.of(context).beige,
               borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-              border: Border.all(color: AppTheme.borderDark, width: 1.5),
+              border: Border.all(
+                color: AppTheme.of(context).borderDark,
+                width: 1.5,
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -440,26 +448,26 @@ class _MerchantPosScreenState extends ConsumerState<MerchantPosScreen> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: AppTheme.black,
+                        color: AppTheme.of(context).black,
                         borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                       ),
                       child: Text(
                         validation.discountDisplay,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontFamily: AppTheme.monoFont,
                           fontWeight: FontWeight.w900,
-                          color: AppTheme.white,
+                          color: AppTheme.of(context).white,
                         ),
                       ),
                     ),
                     Text(
                       'CODE: ${validation.shortCode}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontFamily: AppTheme.monoFont,
                         fontWeight: FontWeight.w700,
-                        color: AppTheme.black,
+                        color: AppTheme.of(context).black,
                       ),
                     ),
                   ],
@@ -467,39 +475,39 @@ class _MerchantPosScreenState extends ConsumerState<MerchantPosScreen> {
                 const SizedBox(height: 10),
                 Text(
                   validation.offerTitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
-                    color: AppTheme.black,
+                    color: AppTheme.of(context).black,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'EXPIRES: ${DateFormat('dd MMM yyyy, hh:mm a').format(validation.expiresAt)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10,
                     fontFamily: AppTheme.monoFont,
-                    color: AppTheme.grey,
+                    color: AppTheme.of(context).grey,
                   ),
                 ),
                 const SizedBox(height: 14),
 
                 // Order Reference Input
-                const Text(
+                Text(
                   'STORE ORDER / RECEIPT REFERENCE (OPTIONAL)',
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1.0,
-                    color: AppTheme.grey,
+                    color: AppTheme.of(context).grey,
                   ),
                 ),
                 const SizedBox(height: 6),
                 TextFormField(
                   controller: _orderRefController,
-                  decoration: const InputDecoration(
-                    hintText: 'e.g. RECEIPT #84920',
-                    fillColor: AppTheme.white,
+                  decoration: InputDecoration(
+                    hintText: 'Receipt number',
+                    fillColor: AppTheme.of(context).white,
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -507,17 +515,17 @@ class _MerchantPosScreenState extends ConsumerState<MerchantPosScreen> {
                 ElevatedButton(
                   onPressed: state.isRedeeming ? null : _confirmRedemption,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.black,
-                    foregroundColor: AppTheme.white,
+                    backgroundColor: AppTheme.of(context).black,
+                    foregroundColor: AppTheme.of(context).white,
                   ),
                   child: state.isRedeeming
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
                             valueColor: AlwaysStoppedAnimation<Color>(
-                              AppTheme.white,
+                              AppTheme.of(context).white,
                             ),
                           ),
                         )
@@ -528,9 +536,12 @@ class _MerchantPosScreenState extends ConsumerState<MerchantPosScreen> {
                   onPressed: () => ref
                       .read(merchantProvider.notifier)
                       .clearActiveValidation(),
-                  child: const Text(
+                  child: Text(
                     'CANCEL VALIDATION',
-                    style: TextStyle(color: AppTheme.grey, fontSize: 11),
+                    style: TextStyle(
+                      color: AppTheme.of(context).grey,
+                      fontSize: 11,
+                    ),
                   ),
                 ),
               ],
@@ -541,13 +552,13 @@ class _MerchantPosScreenState extends ConsumerState<MerchantPosScreen> {
 
         // Recent In-Store Redemptions List
         if (state.history.isNotEmpty) ...[
-          const Text(
+          Text(
             'TODAY\'S IN-STORE REDEMPTIONS',
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
               letterSpacing: 1.5,
-              color: AppTheme.black,
+              color: AppTheme.of(context).black,
             ),
           ),
           const SizedBox(height: 8),
@@ -556,9 +567,9 @@ class _MerchantPosScreenState extends ConsumerState<MerchantPosScreen> {
               margin: const EdgeInsets.only(bottom: 6),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
-                color: AppTheme.white,
+                color: AppTheme.of(context).white,
                 borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-                border: Border.all(color: AppTheme.border),
+                border: Border.all(color: AppTheme.of(context).border),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -568,11 +579,11 @@ class _MerchantPosScreenState extends ConsumerState<MerchantPosScreen> {
                     children: [
                       Text(
                         item.shortCode,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontFamily: AppTheme.monoFont,
                           fontWeight: FontWeight.w800,
-                          color: AppTheme.black,
+                          color: AppTheme.of(context).black,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -582,10 +593,10 @@ class _MerchantPosScreenState extends ConsumerState<MerchantPosScreen> {
                             : DateFormat(
                                 'dd MMM, hh:mm a',
                               ).format(item.redeemedAt),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10,
                           fontFamily: AppTheme.monoFont,
-                          color: AppTheme.grey,
+                          color: AppTheme.of(context).grey,
                         ),
                       ),
                     ],
@@ -596,17 +607,17 @@ class _MerchantPosScreenState extends ConsumerState<MerchantPosScreen> {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: AppTheme.offWhite,
+                      color: AppTheme.of(context).offWhite,
                       borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-                      border: Border.all(color: AppTheme.border),
+                      border: Border.all(color: AppTheme.of(context).border),
                     ),
-                    child: const Text(
+                    child: Text(
                       'REDEEMED',
                       style: TextStyle(
                         fontSize: 9,
                         fontFamily: AppTheme.monoFont,
                         fontWeight: FontWeight.w700,
-                        color: AppTheme.taupe,
+                        color: AppTheme.of(context).taupe,
                       ),
                     ),
                   ),

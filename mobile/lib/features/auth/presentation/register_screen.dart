@@ -54,7 +54,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   padding: const EdgeInsets.only(bottom: 16),
                   child: Text(
                     state.errorMessage!,
-                    style: const TextStyle(color: AppTheme.destructive),
+                    style: TextStyle(color: AppTheme.of(context).destructive),
                   ),
                 ),
               const AuthLabel('Email address'),
@@ -63,7 +63,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.email],
-                decoration: const InputDecoration(hintText: 'you@example.com'),
+                decoration: const InputDecoration(hintText: 'Email address'),
                 validator: (v) =>
                     v == null ||
                         !RegExp(
@@ -100,40 +100,40 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     : null,
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Use a strong, unique password.',
-                style: AppTheme.captionStyle,
+                style: AppTheme.of(context).captionStyle,
               ),
               const SizedBox(height: 12),
               Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  const Text(
+                  Text(
                     'By creating an account, you agree to the ',
-                    style: AppTheme.captionStyle,
+                    style: AppTheme.of(context).captionStyle,
                   ),
                   InkWell(
                     onTap: () => showStepsyInformation(context),
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.symmetric(vertical: 8),
                       child: Text(
                         'Terms.',
                         style: TextStyle(
-                          color: AppTheme.accentSolid,
+                          color: AppTheme.of(context).accentSolid,
                           decoration: TextDecoration.underline,
                         ),
                       ),
                     ),
                   ),
-                  const Text(' Read our ', style: AppTheme.captionStyle),
+                  Text(' Read our ', style: AppTheme.of(context).captionStyle),
                   InkWell(
                     onTap: () => showStepsyInformation(context, privacy: true),
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.symmetric(vertical: 8),
                       child: Text(
                         'Privacy Policy.',
                         style: TextStyle(
-                          color: AppTheme.accentSolid,
+                          color: AppTheme.of(context).accentSolid,
                           decoration: TextDecoration.underline,
                         ),
                       ),

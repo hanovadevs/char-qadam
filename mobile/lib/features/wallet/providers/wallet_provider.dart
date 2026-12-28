@@ -1,3 +1,4 @@
+import '../../../core/services/user_error.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/voucher_models.dart';
 import '../../../data/wallet/wallet_repository.dart';
@@ -81,7 +82,7 @@ class WalletNotifier extends StateNotifier<WalletState> {
       state = state.copyWith(vouchers: list, isLoading: false);
     } catch (e) {
       if (!mounted || request != _request) return;
-      final msg = e.toString().replaceAll('Exception: ', '');
+      final msg = userError(e);
       state = state.copyWith(isLoading: false, errorMessage: msg);
     }
   }

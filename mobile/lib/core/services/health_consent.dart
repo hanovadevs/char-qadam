@@ -8,7 +8,10 @@ class HealthConsent {
   static Future<bool> hasConsent() async =>
       (await SharedPreferences.getInstance()).getBool(key) == true;
 
-  static Future<bool> request(BuildContext context) async {
+  static Future<bool> request(
+    BuildContext context, {
+    bool guest = false,
+  }) async {
     if (await hasConsent()) return true;
     if (!context.mounted) return false;
     final accepted =
@@ -17,13 +20,16 @@ class HealthConsent {
           barrierDismissible: false,
           builder: (context) => AlertDialog(
             title: const Text('Step tracking & rewards'),
-            content: const SingleChildScrollView(
+            content: SingleChildScrollView(
               child: Text(
-                'Stepsy reads your step count from your phone sensor and, when allowed, Health Connect or Apple Health. '
-                'Your daily step total, date, and source are sent to our server to calculate points and show activity history and leaderboards. '
-                'Background step counting uses a persistent notification with pause controls and may run when the app is closed, subject to phone settings. '
-                'We do not send your step history to the AI helper. AI receives only a question you choose to submit. '
-                'You can decline, revoke permissions in your phone settings, or delete your account in Profile.',
+                guest
+                    ? 'Count steps on this phone, even offline. Stepsy uses your motion sensor and, when allowed, Health Connect or Apple Health.\n\n'
+                          'Background counting shows a notification with Stop tracking. Phone settings can limit it.\n\n'
+                          'Guest steps stay on this phone. If you create an account, eligible steps can be synced to calculate points. You can revoke access in phone settings.'
+                    : 'Count steps offline using your phone sensor and, when allowed, Health Connect or Apple Health.\n\n'
+                          'When online, we send daily totals, dates and sources to calculate points, history and leaderboards.\n\n'
+                          'Background tracking shows a notification with Stop tracking. Phone settings can limit it.\n\n'
+                          'AI receives only questions you submit. You can decline, revoke permissions in Settings, or delete your account in You.',
               ),
             ),
             actions: [

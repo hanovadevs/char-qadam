@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/app_motion.dart';
 import '../../../core/widgets/cozy_scene.dart';
 import '../../activity/providers/activity_provider.dart';
 import '../../../core/widgets/stepsy_ui.dart';
@@ -59,11 +60,11 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
             tourBottomPadding(ref, context),
           ),
           children: [
-            const Text('Points', style: AppTheme.largeTitleStyle),
+            Text('Points', style: AppTheme.of(context).largeTitleStyle),
             const SizedBox(height: 10),
             SurfaceCard(
               key: tourKey(ref, 'points.balance'),
-              color: AppTheme.sageWash,
+              color: AppTheme.of(context).sageWash,
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -74,23 +75,18 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Available points',
-                              style: AppTheme.bodyStyle,
+                              style: AppTheme.of(context).bodyStyle,
                             ),
                             const SizedBox(height: 6),
-                            Text(
-                              balance == null
-                                  ? '—'
-                                  : number.format(balance.balance),
-                              style: AppTheme.heroNumeralStyle.copyWith(
-                                color: AppTheme.accentDeep,
-                                fontSize: 52,
-                              ),
-                            ),
-                            const Text(
-                              'points to enjoy',
-                              style: AppTheme.bodyStyle,
+                            AnimatedTotal(
+                              value: balance?.balance,
+                              style: AppTheme.of(context).heroNumeralStyle
+                                  .copyWith(
+                                    color: AppTheme.of(context).accentDeep,
+                                    fontSize: 52,
+                                  ),
                             ),
                           ],
                         ),
@@ -111,7 +107,7 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
             ),
             const SizedBox(height: 12),
             SurfaceCard(
-              color: AppTheme.peachWash.withValues(alpha: .5),
+              color: AppTheme.of(context).peachWash.withValues(alpha: .5),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Row(
                 children: [
@@ -146,18 +142,17 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
               )
             else if (state.entries.isEmpty && state.errorMessage == null)
               const EmptyState(
-                title: 'Your first points are a walk away.',
-                message:
-                    'Once your steps sync, you’ll see your earned points here.',
+                title: 'No points activity yet',
+                message: 'Earn points when eligible steps sync.',
                 icon: CupertinoIcons.leaf_arrow_circlepath,
               )
             else
               ...state.entries.map(
                 (entry) => Container(
                   padding: const EdgeInsets.symmetric(vertical: 14),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     border: Border(
-                      bottom: BorderSide(color: AppTheme.hairline),
+                      bottom: BorderSide(color: AppTheme.of(context).hairline),
                     ),
                   ),
                   child: Row(
@@ -165,8 +160,8 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
                       Container(
                         width: 42,
                         height: 42,
-                        decoration: const BoxDecoration(
-                          color: AppTheme.peachWash,
+                        decoration: BoxDecoration(
+                          color: AppTheme.of(context).peachWash,
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
@@ -176,7 +171,7 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
                               ? CupertinoIcons.cart
                               : CupertinoIcons.gift,
                           size: 22,
-                          color: AppTheme.accentDeep,
+                          color: AppTheme.of(context).accentDeep,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -186,13 +181,13 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
                           children: [
                             Text(
                               _reason(entry.reason),
-                              style: AppTheme.bodyStyle,
+                              style: AppTheme.of(context).bodyStyle,
                             ),
                             Text(
                               DateFormat(
                                 'd MMM yyyy · h:mm a',
                               ).format(entry.createdAt.toLocal()),
-                              style: AppTheme.captionStyle,
+                              style: AppTheme.of(context).captionStyle,
                             ),
                           ],
                         ),
@@ -200,10 +195,10 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
                       const SizedBox(width: 8),
                       Text(
                         '${entry.delta > 0 ? '+' : ''}${number.format(entry.delta)}',
-                        style: AppTheme.headlineStyle.copyWith(
+                        style: AppTheme.of(context).headlineStyle.copyWith(
                           color: entry.delta < 0
-                              ? AppTheme.destructive
-                              : AppTheme.accentDeep,
+                              ? AppTheme.of(context).destructive
+                              : AppTheme.of(context).accentDeep,
                         ),
                       ),
                     ],
@@ -237,19 +232,19 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'How points work',
-                            style: AppTheme.largeTitleStyle,
+                            style: AppTheme.of(context).largeTitleStyle,
                           ),
                           const SizedBox(height: 16),
                           Text(
                             '${ref.read(activityProvider).stepsPerPoint} eligible steps = 1 point. Points are confirmed after syncing. Your daily earning cap is ${number.format(ref.read(activityProvider).dailyCap)} steps.',
-                            style: AppTheme.bodyStyle,
+                            style: AppTheme.of(context).bodyStyle,
                           ),
                           const SizedBox(height: 12),
                           Text(
                             'Walking points earned: ${balance == null ? '—' : number.format(balance.totalEarned)}. This excludes manual adjustments. Your available balance includes all credits and debits.',
-                            style: AppTheme.bodyStyle,
+                            style: AppTheme.of(context).bodyStyle,
                           ),
                           const SizedBox(height: 20),
                           ElevatedButton(
@@ -272,7 +267,7 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
   Widget _stat(IconData icon, String value, String label) => Row(
     mainAxisAlignment: MainAxisAlignment.center,
     children: [
-      Icon(icon, size: 24, color: AppTheme.accentSolid),
+      Icon(icon, size: 24, color: AppTheme.of(context).accentSolid),
       const SizedBox(width: 12),
       Flexible(
         child: Column(
@@ -280,9 +275,11 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
           children: [
             Text(
               value,
-              style: AppTheme.titleStyle.copyWith(color: AppTheme.accentDeep),
+              style: AppTheme.of(
+                context,
+              ).titleStyle.copyWith(color: AppTheme.of(context).accentDeep),
             ),
-            Text(label, style: AppTheme.captionStyle),
+            Text(label, style: AppTheme.of(context).captionStyle),
           ],
         ),
       ),

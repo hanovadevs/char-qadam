@@ -14,6 +14,7 @@ import '../features/auth/presentation/welcome_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
 import '../features/auth/presentation/verify_email_screen.dart';
 import '../features/home/presentation/main_scaffold.dart';
+import '../features/home/presentation/guest_home_screen.dart';
 import '../features/leaderboard/presentation/leaderboard_screen.dart';
 import '../features/leaderboard/presentation/friends_screen.dart';
 import '../features/merchant/presentation/merchant_pos_screen.dart';
@@ -69,11 +70,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
 
       if (status == AuthStatus.unauthenticated) {
+        if (state.matchedLocation == '/explore' ||
+            state.matchedLocation == '/tracking-help') {
+          return null;
+        }
         if (state.matchedLocation == '/verify-email') return '/login';
         return isAuthRoute
             ? null
             : isSplash
-            ? '/welcome'
+            ? '/explore'
             : '/login';
       }
 
@@ -108,7 +113,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           return '/steps';
         }
 
-        if (isSplash || isAuthRoute || isRewardsLink) {
+        if (isSplash ||
+            isAuthRoute ||
+            isRewardsLink ||
+            state.matchedLocation == '/explore') {
           if (!onboardingComplete) {
             return '/onboarding';
           }
@@ -116,6 +124,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         if (onboardingComplete &&
             (isSplash ||
                 isAuthRoute ||
+                state.matchedLocation == '/explore' ||
                 isRewardsLink ||
                 isOnboarding ||
                 (openRewardsAfterSetup && state.matchedLocation == '/steps'))) {
@@ -129,6 +138,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
+      GoRoute(path: '/explore', builder: (_, _) => const GuestHomeScreen()),
       GoRoute(path: '/open/rewards', redirect: (_, _) => '/rewards'),
       GoRoute(
         path: '/support',
@@ -288,7 +298,7 @@ class SplashScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.surfaceMuted,
+      backgroundColor: AppTheme.of(context).surfaceMuted,
       body: SafeArea(
         child: Column(
           children: [
@@ -297,41 +307,43 @@ class SplashScreen extends StatelessWidget {
               width: 84,
               height: 84,
               decoration: BoxDecoration(
-                color: AppTheme.surface,
+                color: AppTheme.of(context).surface,
                 borderRadius: BorderRadius.circular(AppTheme.radiusLg),
-                border: Border.all(color: AppTheme.hairline),
+                border: Border.all(color: AppTheme.of(context).hairline),
               ),
               padding: const EdgeInsets.all(12),
               child: Image.asset(
                 'assets/icon/Stepsy_Icon_sage.png',
                 fit: BoxFit.contain,
                 errorBuilder: (context, error, stackTrace) => Container(
-                  color: AppTheme.surfaceMuted,
-                  child: const Icon(
+                  color: AppTheme.of(context).surfaceMuted,
+                  child: Icon(
                     Icons.directions_walk,
                     size: 44,
-                    color: AppTheme.accentSolid,
+                    color: AppTheme.of(context).accentSolid,
                   ),
                 ),
               ),
             ),
             const SizedBox(height: 18),
-            const Text(
+            Text(
               'Stepsy',
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.5,
-                color: AppTheme.inkPrimary,
+                color: AppTheme.of(context).inkPrimary,
               ),
             ),
             const SizedBox(height: 24),
-            const SizedBox(
+            SizedBox(
               width: 20,
               height: 20,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.accentSolid),
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  AppTheme.of(context).accentSolid,
+                ),
               ),
             ),
             const Spacer(),
@@ -341,12 +353,12 @@ class SplashScreen extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  const Text(
+                  Text(
                     'Powered by',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
-                      color: AppTheme.inkSecondary,
+                      color: AppTheme.of(context).inkSecondary,
                       letterSpacing: -0.1,
                     ),
                   ),
@@ -356,12 +368,12 @@ class SplashScreen extends StatelessWidget {
                     height: 28,
                     fit: BoxFit.contain,
                     filterQuality: FilterQuality.high,
-                    errorBuilder: (context, error, stackTrace) => const Text(
+                    errorBuilder: (context, error, stackTrace) => Text(
                       'Hanova Devs',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppTheme.inkSecondary,
+                        color: AppTheme.of(context).inkSecondary,
                       ),
                     ),
                   ),
@@ -383,18 +395,18 @@ class VoucherDeepLinkScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.surfaceMuted,
+      backgroundColor: AppTheme.of(context).surfaceMuted,
       appBar: AppBar(
-        backgroundColor: AppTheme.surface,
+        backgroundColor: AppTheme.of(context).surface,
         elevation: 0,
         scrolledUnderElevation: 0,
-        title: const Text(
+        title: Text(
           'Voucher Lookup',
           style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w600,
             letterSpacing: -0.3,
-            color: AppTheme.inkPrimary,
+            color: AppTheme.of(context).inkPrimary,
           ),
         ),
       ),
@@ -407,9 +419,9 @@ class VoucherDeepLinkScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: AppTheme.surface,
+                  color: AppTheme.of(context).surface,
                   borderRadius: BorderRadius.circular(AppTheme.radiusLg),
-                  border: Border.all(color: AppTheme.hairline),
+                  border: Border.all(color: AppTheme.of(context).hairline),
                 ),
                 child: Column(
                   children: [
@@ -417,22 +429,24 @@ class VoucherDeepLinkScreen extends StatelessWidget {
                       width: 68,
                       height: 68,
                       decoration: BoxDecoration(
-                        color: AppTheme.accentBright.withValues(alpha: 0.15),
+                        color: AppTheme.of(
+                          context,
+                        ).accentBright.withValues(alpha: 0.15),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.qr_code_2,
                         size: 34,
-                        color: AppTheme.accentSolid,
+                        color: AppTheme.of(context).accentSolid,
                       ),
                     ),
                     const SizedBox(height: 18),
-                    const Text(
+                    Text(
                       'Voucher code',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: AppTheme.inkSecondary,
+                        color: AppTheme.of(context).inkSecondary,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -442,27 +456,29 @@ class VoucherDeepLinkScreen extends StatelessWidget {
                         vertical: 12,
                       ),
                       decoration: BoxDecoration(
-                        color: AppTheme.surfaceMuted,
+                        color: AppTheme.of(context).surfaceMuted,
                         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-                        border: Border.all(color: AppTheme.hairline),
+                        border: Border.all(
+                          color: AppTheme.of(context).hairline,
+                        ),
                       ),
                       child: Text(
                         shortCode.toUpperCase(),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 2.0,
-                          color: AppTheme.inkPrimary,
+                          color: AppTheme.of(context).inkPrimary,
                         ),
                       ),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
+                    Text(
                       'Present this code at a partner store for validation and redemption.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 13,
-                        color: AppTheme.inkSecondary,
+                        color: AppTheme.of(context).inkSecondary,
                         height: 1.4,
                       ),
                     ),

@@ -7,6 +7,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/stepsy_ui.dart';
 import '../../../data/activity/activity_repository.dart';
 import '../../../data/models/activity_models.dart';
+import '../../../data/activity/local_step_history.dart';
+import '../../../data/auth/auth_state_provider.dart';
 
 class ProgressScreen extends ConsumerStatefulWidget {
   const ProgressScreen({super.key});
@@ -34,12 +36,20 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
       _error = null;
     });
     final repository = ref.read(activityRepositoryProvider);
+    final accountId = ref.read(authStateProvider).user?.id;
+    if (accountId != null) await LocalStepHistory.activate(accountId);
+    final local = accountId == null
+        ? const <String, int>{}
+        : await LocalStepHistory.read(accountId);
+    if (local.isNotEmpty && mounted) {
+      setState(() => _days = _merge(_days, local));
+    }
     if (!_requested) {
       _requested = true;
       try {
         final saved = await repository.getCachedHistory('6months');
         if (!mounted) return;
-        if (saved != null) setState(() => _days = saved.days);
+        if (saved != null) setState(() => _days = _merge(saved.days, local));
       } catch (_) {
         // A missing or older cache must not prevent the network refresh.
       }
@@ -48,7 +58,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
       final data = await repository.getActivityHistory(range: '6months');
       if (mounted) {
         setState(() {
-          _days = data.days;
+          _days = _merge(data.days, local);
           _loading = false;
         });
       }
@@ -60,6 +70,24 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
         });
       }
     }
+  }
+
+  List<ActivityPeriodModel> _merge(
+    List<ActivityPeriodModel> remote,
+    Map<String, int> local,
+  ) {
+    final days = {for (final item in remote) item.date: item};
+    for (final entry in local.entries) {
+      final previous = days[entry.key];
+      if (previous == null || entry.value > previous.eligibleSteps) {
+        days[entry.key] = ActivityPeriodModel(
+          date: entry.key,
+          eligibleSteps: entry.value,
+          source: 'device',
+        );
+      }
+    }
+    return days.values.toList()..sort((a, b) => a.date.compareTo(b.date));
   }
 
   List<_Period> _periods() {
@@ -125,14 +153,14 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
           children: [
-            const Text(
+            Text(
               'Look how far\nyou’ve come.',
-              style: AppTheme.largeTitleStyle,
+              style: AppTheme.of(context).largeTitleStyle,
             ),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'A bigger picture of your everyday movement.',
-              style: AppTheme.captionStyle,
+              style: AppTheme.of(context).captionStyle,
             ),
             Align(
               alignment: Alignment.centerLeft,
@@ -162,19 +190,22 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(selected.fullLabel, style: AppTheme.captionStyle),
+                  Text(
+                    selected.fullLabel,
+                    style: AppTheme.of(context).captionStyle,
+                  ),
                   const SizedBox(height: 10),
                   Text(
                     hasData ? number.format(selected.steps) : '—',
-                    style: AppTheme.heroNumeralStyle.copyWith(
-                      color: AppTheme.accentDeep,
+                    style: AppTheme.of(context).heroNumeralStyle.copyWith(
+                      color: AppTheme.of(context).accentDeep,
                     ),
                   ),
                   Text(
                     hasData
                         ? 'synced steps'
                         : 'No synced records for this period',
-                    style: AppTheme.captionStyle,
+                    style: AppTheme.of(context).captionStyle,
                   ),
                   const SizedBox(height: 24),
                   SizedBox(
@@ -189,19 +220,19 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                   const SizedBox(height: 12),
                   Text(
                     'Scale: 0–${number.format(periods.map((p) => p.steps).fold(0, math.max))} steps',
-                    style: AppTheme.captionStyle,
+                    style: AppTheme.of(context).captionStyle,
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'Swipe and tap a period to explore. A dash means no synced records.',
-                    style: AppTheme.captionStyle,
+                    style: AppTheme.of(context).captionStyle,
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 16),
             SurfaceCard(
-              color: AppTheme.mintWash,
+              color: AppTheme.of(context).mintWash,
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final width = constraints.maxWidth < 300
@@ -245,9 +276,9 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'Daily averages use days with synced records. Missing syncs aren’t treated as zero-step days. Distance and energy are estimates.',
-              style: AppTheme.captionStyle,
+              style: AppTheme.of(context).captionStyle,
             ),
             SectionHeading(
               _range == 'weeks' ? 'Weekly breakdown' : 'Monthly breakdown',
@@ -263,7 +294,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                             Expanded(
                               child: Text(
                                 p.fullLabel,
-                                style: AppTheme.captionStyle,
+                                style: AppTheme.of(context).captionStyle,
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -271,9 +302,8 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                               p.recordedDays == 0
                                   ? '—'
                                   : number.format(p.steps),
-                              style: AppTheme.headlineStyle.copyWith(
-                                fontFeatures: AppTheme.tabular,
-                              ),
+                              style: AppTheme.of(context).headlineStyle
+                                  .copyWith(fontFeatures: AppTheme.tabular),
                             ),
                           ],
                         ),
@@ -295,10 +325,12 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
       children: [
         Text(
           value,
-          style: AppTheme.titleStyle.copyWith(fontFeatures: AppTheme.tabular),
+          style: AppTheme.of(
+            context,
+          ).titleStyle.copyWith(fontFeatures: AppTheme.tabular),
         ),
         const SizedBox(height: 6),
-        Text(label, style: AppTheme.captionStyle),
+        Text(label, style: AppTheme.of(context).captionStyle),
       ],
     ),
   );
@@ -371,19 +403,27 @@ class _HistoryBars extends StatelessWidget {
                                   child: p.steps == 0
                                       ? Text(
                                           p.recordedDays == 0 ? '—' : '0',
-                                          style: AppTheme.captionStyle,
+                                          style: AppTheme.of(
+                                            context,
+                                          ).captionStyle,
                                         )
                                       : Container(
                                           height: plotHeight * p.steps / max,
                                           width: double.infinity,
                                           decoration: BoxDecoration(
                                             color: active
-                                                ? AppTheme.accentDeep
-                                                : AppTheme.mintWash,
+                                                ? AppTheme.of(
+                                                    context,
+                                                  ).accentDeep
+                                                : AppTheme.of(context).mintWash,
                                             border: Border.all(
                                               color: active
-                                                  ? AppTheme.accentDeep
-                                                  : AppTheme.accentSolid,
+                                                  ? AppTheme.of(
+                                                      context,
+                                                    ).accentDeep
+                                                  : AppTheme.of(
+                                                      context,
+                                                    ).accentSolid,
                                             ),
                                             borderRadius:
                                                 const BorderRadius.vertical(
@@ -399,16 +439,17 @@ class _HistoryBars extends StatelessWidget {
                                 child: Text(
                                   p.label,
                                   maxLines: 1,
-                                  style: AppTheme.captionStyle.copyWith(
-                                    fontSize: 12,
-                                    color: AppTheme.inkPrimary,
-                                    fontWeight: active
-                                        ? FontWeight.w700
-                                        : FontWeight.w400,
-                                    decoration: active
-                                        ? TextDecoration.underline
-                                        : TextDecoration.none,
-                                  ),
+                                  style: AppTheme.of(context).captionStyle
+                                      .copyWith(
+                                        fontSize: 12,
+                                        color: AppTheme.of(context).inkPrimary,
+                                        fontWeight: active
+                                            ? FontWeight.w700
+                                            : FontWeight.w400,
+                                        decoration: active
+                                            ? TextDecoration.underline
+                                            : TextDecoration.none,
+                                      ),
                                 ),
                               ),
                             ],

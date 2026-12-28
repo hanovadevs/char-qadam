@@ -60,6 +60,8 @@ object ReminderPolicy {
         val goal = state.goal.coerceIn(1000, 50000)
         if (state.steps != null && state.steps >= goal) return null
         val remaining = state.steps?.let { goal - it }
+        // Missing sensor data must not produce a misleading progress nudge.
+        if (remaining == null) return null
         val near = remaining != null && remaining in 1..(goal / 5)
         val copy = listOf(
             "A little movement, at your pace. If it feels good, enjoy a gentle walk.",
