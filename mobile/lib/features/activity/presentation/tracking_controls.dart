@@ -2,6 +2,7 @@ import '../../../core/services/health_consent.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/stepsy_ui.dart';
 import '../../../core/services/background_sync_service.dart';
 import '../../../data/activity/health_service.dart';
 import '../providers/activity_provider.dart';
@@ -66,10 +67,106 @@ class _TrackingControlsState extends ConsumerState<TrackingControls>
     }
   }
 
+  Future<void> _openBatterySettings() async {
+    try {
+      await ref.read(trackingControllerProvider.notifier).batterySettings();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Open Android Settings → Apps → Stepsy → Battery and allow background activity.',
+            ),
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final status = ref.watch(trackingControllerProvider);
     if (status == null) return const SizedBox.shrink();
+    if (widget.compact) {
+      final palette = AppTheme.of(context);
+      final active = status.running && !status.paused;
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: SurfaceCard(
+          color: active ? palette.sageWash : palette.peachWash,
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: palette.surface,
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    child: Icon(
+                      active
+                          ? Icons.directions_walk_rounded
+                          : Icons.pause_rounded,
+                      color: palette.accentDeep,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          status.paused
+                              ? 'Tracking paused'
+                              : active
+                              ? 'Background tracking on'
+                              : 'Tracking needs attention',
+                          style: palette.headlineStyle,
+                        ),
+                        Text(
+                          status.paused
+                              ? 'Your saved progress stays here.'
+                              : status.vehicleBlocked
+                              ? 'Bike/car movement is excluded.'
+                              : active
+                              ? 'Your walks keep counting.'
+                              : 'Resume to count your walks.',
+                          style: palette.captionStyle,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _busy ? null : () => _change(!active),
+                    icon: Icon(
+                      active ? Icons.stop_rounded : Icons.play_arrow_rounded,
+                    ),
+                    label: Text(active ? 'Stop tracking' : 'Resume tracking'),
+                  ),
+                  if (active && !status.unrestricted)
+                    TextButton.icon(
+                      onPressed: _openBatterySettings,
+                      icon: const Icon(Icons.battery_saver_rounded),
+                      label: const Text('Allow background activity'),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
@@ -124,23 +221,7 @@ class _TrackingControlsState extends ConsumerState<TrackingControls>
                 style: AppTheme.of(context).captionStyle,
               ),
             TextButton(
-              onPressed: () async {
-                try {
-                  await ref
-                      .read(trackingControllerProvider.notifier)
-                      .batterySettings();
-                } catch (_) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Open Android Settings → Apps → Stepsy → Battery and allow background activity.',
-                        ),
-                      ),
-                    );
-                  }
-                }
-              },
+              onPressed: _openBatterySettings,
               child: const Text('Allow background activity'),
             ),
             if (!widget.compact)

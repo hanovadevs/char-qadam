@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:qadam/core/services/background_sync_service.dart';
+import 'package:qadam/core/theme/app_theme.dart';
 import 'package:qadam/features/activity/presentation/tracking_controls.dart';
 import 'package:qadam/features/activity/providers/tracking_controller.dart';
 import 'package:qadam/features/notifications/tracking_help_screen.dart';
@@ -125,4 +126,33 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  testWidgets('Compact tracking card fits dark mode with larger text', (
+    tester,
+  ) async {
+    paused = false;
+    tester.view.physicalSize = const Size(320, 850);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: AppTheme.darkTheme,
+          home: MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: const Scaffold(
+              body: SingleChildScrollView(
+                child: TrackingControls(compact: true),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Background tracking on'), findsOneWidget);
+    expect(find.text('Allow background activity'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

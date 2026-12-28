@@ -11,6 +11,8 @@ class CompanionGoalMeter extends ConsumerStatefulWidget {
   final int steps, goal;
   final bool syncing, denied;
   final bool known;
+  final bool compact;
+  final double compactSize;
   final String day;
   const CompanionGoalMeter({
     super.key,
@@ -20,6 +22,8 @@ class CompanionGoalMeter extends ConsumerStatefulWidget {
     this.syncing = false,
     this.denied = false,
     this.known = true,
+    this.compact = false,
+    this.compactSize = 150,
   });
   @override
   ConsumerState<CompanionGoalMeter> createState() => _CompanionGoalMeterState();
@@ -89,6 +93,66 @@ class _CompanionGoalMeterState extends ConsumerState<CompanionGoalMeter> {
         : 0.0;
     final n = NumberFormat.decimalPattern();
     final prefs = ref.watch(experienceProvider);
+    if (widget.compact) {
+      return SizedBox(
+        width: widget.compactSize,
+        height: widget.compactSize,
+        child: Semantics(
+          button: true,
+          label: 'Walking companion. Tap to play',
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => setState(() {
+              _play(
+                const ['wave', 'love', 'peek', 'wiggle'][_taps++ % 4],
+                const Duration(milliseconds: 2600),
+              );
+            }),
+            child: Stack(
+              children: [
+                Positioned(
+                  left: widget.compactSize * .31,
+                  right: widget.compactSize * .31,
+                  bottom: widget.compactSize * .055,
+                  height: 5,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppTheme.of(
+                        context,
+                      ).inkPrimary.withValues(alpha: .14),
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppTheme.of(
+                            context,
+                          ).inkPrimary.withValues(alpha: .1),
+                          blurRadius: 9,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Transform.flip(
+                  flipX: Directionality.of(context) == TextDirection.rtl,
+                  child: Companion(
+                    clip: _clip != 'rest'
+                        ? _clip
+                        : !widget.known && widget.syncing
+                        ? 'wait'
+                        : widget.denied
+                        ? 'reassure'
+                        : _clip,
+                    event: _event,
+                    repeat: _clip == 'walk',
+                    size: widget.compactSize,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/services/haptics_service.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/app_motion.dart';
 import '../../../core/widgets/stepsy_ui.dart';
 import '../../../data/activity/health_service.dart';
 import '../../../data/models/activity_models.dart';
@@ -18,9 +17,9 @@ import '../../rewards/reward_goal.dart';
 import '../../companion/experience_provider.dart';
 import '../../companion/experience_sheet.dart';
 import '../../../core/widgets/cozy_scene.dart';
-import 'companion_goal_meter.dart';
 import 'weekly_preview.dart';
 import 'daily_share_sheet.dart';
+import 'daily_quest_board.dart';
 import 'tracking_controls.dart';
 import '../../../core/widgets/section_info.dart';
 import '../../guided_tour/tour_targets.dart';
@@ -130,10 +129,6 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
     final cap = state.dailyCap;
     final pendingSteps = max(0, min(state.todaySteps, cap) - state.serverSteps);
     final number = NumberFormat.decimalPattern();
-    final progress = (steps / prefs.goal).clamp(0.0, 1.0);
-    final ringSize = MediaQuery.textScalerOf(context).scale(1) > 1.3
-        ? 112.0
-        : 82.0;
     return Scaffold(
       appBar: CozyAppBar(
         actions: [
@@ -173,105 +168,28 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
             tourBottomPadding(ref, context),
           ),
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Today’s walk',
-                    style: AppTheme.of(context).titleStyle,
-                  ),
-                ),
-                Text(
-                  DateFormat('EEE, d MMM').format(DateTime.now()),
-                  style: AppTheme.of(context).captionStyle,
-                ),
-              ],
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                DateFormat('EEEE, d MMMM').format(DateTime.now()),
+                style: AppTheme.of(context).captionStyle,
+              ),
+            ),
+            DailyQuestBoard(
+              totalKey: tourKey(ref, 'steps.total'),
+              goalKey: tourKey(ref, 'steps.goal'),
+              trailKey: tourKey(ref, 'steps.trail'),
+              steps: steps,
+              goal: prefs.goal,
+              streak: state.currentStreakDays,
+              pointsToday: state.pointsEarnedToday,
+              known: known,
+              syncing: state.isSyncing,
+              denied: !state.hasPermission,
+              day: DateFormat('yyyy-MM-dd').format(DateTime.now()),
+              onGoalTap: () => showExperienceSettings(context),
             ),
             const SizedBox(height: 12),
-            Wrap(
-              key: tourKey(ref, 'steps.total'),
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.end,
-              spacing: 16,
-              runSpacing: 8,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AnimatedTotal(
-                      value: known ? steps : null,
-                      key: const ValueKey('settled-step-count'),
-                      style: AppTheme.of(
-                        context,
-                      ).heroNumeralStyle.copyWith(fontSize: 60, height: 1.05),
-                    ),
-                    Text(
-                      'steps today',
-                      style: AppTheme.of(context).headlineStyle,
-                    ),
-                  ],
-                ),
-                Semantics(
-                  key: tourKey(ref, 'steps.goal'),
-                  label: known
-                      ? '${(progress * 100).round()} percent of goal. Edit daily goal'
-                      : 'Set daily goal',
-                  button: true,
-                  child: InkWell(
-                    onTap: () => showExperienceSettings(context),
-                    borderRadius: BorderRadius.circular(48),
-                    child: SizedBox(
-                      width: ringSize,
-                      height: ringSize,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          SizedBox(
-                            width: ringSize - 8,
-                            height: ringSize - 8,
-                            child: TweenAnimationBuilder<double>(
-                              tween: Tween(
-                                begin: known ? progress : 0,
-                                end: known ? progress : 0,
-                              ),
-                              duration: motionDuration(context),
-                              curve: AppTheme.easeOut,
-                              builder: (_, value, _) =>
-                                  CircularProgressIndicator(
-                                    value: value,
-                                    strokeWidth: 7,
-                                    strokeCap: StrokeCap.round,
-                                    backgroundColor: AppTheme.of(
-                                      context,
-                                    ).sageWash,
-                                    color: AppTheme.of(context).accentSolid,
-                                  ),
-                            ),
-                          ),
-                          Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                known ? '${(progress * 100).round()}%' : '—',
-                                style: AppTheme.of(context).headlineStyle
-                                    .copyWith(
-                                      color: AppTheme.of(context).accentDeep,
-                                    ),
-                              ),
-                              Text(
-                                'of goal',
-                                style: AppTheme.of(context).captionStyle,
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 6,
@@ -304,16 +222,6 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
                 ),
               ],
             ),
-            CompanionGoalMeter(
-              key: tourKey(ref, 'steps.trail'),
-              steps: steps,
-              goal: prefs.goal,
-              day: DateFormat('yyyy-MM-dd').format(DateTime.now()),
-              syncing: state.isSyncing,
-              denied: !state.hasPermission,
-              known: known,
-            ),
-            const SizedBox(height: 8),
             Row(
               children: [
                 Expanded(
@@ -367,26 +275,6 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
               StatusNotice(
                 'Connect activity to count your walks.',
                 onRetry: _sync,
-              ),
-            if (state.currentStreakDays > 0)
-              Row(
-                children: [
-                  Icon(
-                    CupertinoIcons.flame,
-                    size: 15,
-                    color: AppTheme.of(context).accentAmber,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    '${state.currentStreakDays}-day streak',
-                    style: AppTheme.of(context).captionStyle,
-                  ),
-                  SectionInfo(
-                    title: 'Your walking streak',
-                    message:
-                        'A day with at least 1,000 eligible steps continues your streak. Move at a pace that feels comfortable; every day can be a fresh start.',
-                  ),
-                ],
               ),
             const SizedBox(height: 8),
             if (reward != null)
@@ -518,7 +406,14 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
               onAction: () => context.push('/progress'),
             ),
             WeeklyPreview(
-              days: weekly.valueOrNull ?? state.history?.days ?? const [],
+              days: [
+                ...weekly.valueOrNull ?? state.history?.days ?? const [],
+                if (known)
+                  ActivityPeriodModel(
+                    date: DateFormat('yyyy-MM-dd').format(DateTime.now()),
+                    eligibleSteps: steps,
+                  ),
+              ],
             ),
             WeeklyWalkingChallenge(
               days: [
@@ -535,128 +430,192 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
                 'Weekly history is unavailable. Pull down to try again.',
                 style: AppTheme.of(context).captionStyle,
               ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Community leaderboard'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push('/leaderboard'),
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: SurfaceCard(
+                color: AppTheme.of(context).peachWash,
+                padding: EdgeInsets.zero,
+                child: InkWell(
+                  onTap: () => context.push('/leaderboard'),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            color: AppTheme.of(context).surface,
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                          child: Icon(
+                            Icons.groups_rounded,
+                            color: AppTheme.of(context).accentDeep,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Community leaderboard',
+                                style: AppTheme.of(context).headlineStyle,
+                              ),
+                              Text(
+                                'See how everyone is moving',
+                                style: AppTheme.of(context).captionStyle,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppTheme.of(context).inkPrimary,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
             TrackingControls(
               key: tourKey(ref, 'steps.tracking'),
               compact: true,
             ),
-            ExpansionTile(
-              key: const ValueKey('activity-details'),
-              tilePadding: EdgeInsets.zero,
-              title: Text(
-                'Activity details',
-                style: AppTheme.of(context).headlineStyle,
-              ),
-              subtitle: Text(
-                'Synced history & estimates',
-                style: AppTheme.of(context).captionStyle,
-              ),
-              children: [
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: SurfaceCard(
+                padding: EdgeInsets.zero,
+                child: ExpansionTile(
+                  key: const ValueKey('activity-details'),
+                  tilePadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 4,
+                  ),
+                  childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  leading: Icon(
+                    Icons.insights_rounded,
+                    color: AppTheme.of(context).accentSolid,
+                  ),
+                  title: Text(
+                    'Activity details',
+                    style: AppTheme.of(context).headlineStyle,
+                  ),
+                  subtitle: Text(
+                    'Synced history & estimates',
+                    style: AppTheme.of(context).captionStyle,
+                  ),
                   children: [
-                    _metric(
-                      context,
-                      'Est. distance',
-                      known ? '${(steps * .0007).toStringAsFixed(2)} km' : '—',
-                      CupertinoIcons.location,
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: [
+                        _metric(
+                          context,
+                          'Est. distance',
+                          known
+                              ? '${(steps * .0007).toStringAsFixed(2)} km'
+                              : '—',
+                          CupertinoIcons.location,
+                        ),
+                        _metric(
+                          context,
+                          'Est. energy',
+                          known ? '${(steps * .04).round()} kcal' : '—',
+                          CupertinoIcons.flame,
+                        ),
+                      ],
                     ),
-                    _metric(
-                      context,
-                      'Est. energy',
-                      known ? '${(steps * .04).round()} kcal' : '—',
-                      CupertinoIcons.flame,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      child: Text(
+                        '${number.format(state.stepsPerPoint)} eligible steps = 1 point · Earning cap ${number.format(cap)} steps/day${state.serverSteps >= cap ? ' · Cap reached; movement still counts toward your personal goal.' : ''}',
+                        style: AppTheme.of(context).captionStyle,
+                      ),
+                    ),
+                    const SectionHeading('Synced activity'),
+                    FilterPills(
+                      options: const {
+                        'today': 'Today',
+                        'week': '7 days',
+                        'month': '30 days',
+                      },
+                      selected: state.selectedRange,
+                      onSelected: (value) {
+                        HapticsService.selection();
+                        ref.read(activityProvider.notifier).loadHistory(value);
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    if (state.history?.days.isNotEmpty == true)
+                      SurfaceCard(
+                        child: Column(
+                          children: [
+                            for (final day in state.history!.days)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 10,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        DateFormat(
+                                          'EEE, d MMM',
+                                        ).format(DateTime.parse(day.date)),
+                                        style: AppTheme.of(
+                                          context,
+                                        ).captionStyle,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Text(
+                                      '${number.format(day.eligibleSteps)} steps',
+                                      style: AppTheme.of(context).bodyStyle
+                                          .copyWith(
+                                            fontWeight: FontWeight.w600,
+                                            fontFeatures: AppTheme.tabular,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
+                      )
+                    else if (state.isSyncing)
+                      const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(20),
+                          child: CircularProgressIndicator(),
+                        ),
+                      )
+                    else
+                      const EmptyState(
+                        title: 'Your story starts with a step.',
+                        message:
+                            'Synced activity will appear here after your next walk.',
+                        icon: CupertinoIcons.chart_bar,
+                      ),
+                    const SizedBox(height: 20),
+                    Text(
+                      state.lastSyncTime == null
+                          ? 'Pull down to sync your steps.'
+                          : 'Last synced ${state.lastSyncTime}',
+                      textAlign: TextAlign.center,
+                      style: AppTheme.of(context).captionStyle,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Distance and energy are estimates. Stepsy counts movement without tracking your GPS location.',
+                      textAlign: TextAlign.center,
+                      style: AppTheme.of(context).captionStyle,
                     ),
                   ],
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: Text(
-                    '${number.format(state.stepsPerPoint)} eligible steps = 1 point · Earning cap ${number.format(cap)} steps/day${state.serverSteps >= cap ? ' · Cap reached; movement still counts toward your personal goal.' : ''}',
-                    style: AppTheme.of(context).captionStyle,
-                  ),
-                ),
-                const SectionHeading('Synced activity'),
-                FilterPills(
-                  options: const {
-                    'today': 'Today',
-                    'week': '7 days',
-                    'month': '30 days',
-                  },
-                  selected: state.selectedRange,
-                  onSelected: (value) {
-                    HapticsService.selection();
-                    ref.read(activityProvider.notifier).loadHistory(value);
-                  },
-                ),
-                const SizedBox(height: 12),
-                if (state.history?.days.isNotEmpty == true)
-                  SurfaceCard(
-                    child: Column(
-                      children: [
-                        for (final day in state.history!.days)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    DateFormat(
-                                      'EEE, d MMM',
-                                    ).format(DateTime.parse(day.date)),
-                                    style: AppTheme.of(context).captionStyle,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Text(
-                                  '${number.format(day.eligibleSteps)} steps',
-                                  style: AppTheme.of(context).bodyStyle
-                                      .copyWith(
-                                        fontWeight: FontWeight.w600,
-                                        fontFeatures: AppTheme.tabular,
-                                      ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                  )
-                else if (state.isSyncing)
-                  const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(20),
-                      child: CircularProgressIndicator(),
-                    ),
-                  )
-                else
-                  const EmptyState(
-                    title: 'Your story starts with a step.',
-                    message:
-                        'Synced activity will appear here after your next walk.',
-                    icon: CupertinoIcons.chart_bar,
-                  ),
-                const SizedBox(height: 20),
-                Text(
-                  state.lastSyncTime == null
-                      ? 'Pull down to sync your steps.'
-                      : 'Last synced ${state.lastSyncTime}',
-                  textAlign: TextAlign.center,
-                  style: AppTheme.of(context).captionStyle,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Distance and energy are estimates. Stepsy counts movement without tracking your GPS location.',
-                  textAlign: TextAlign.center,
-                  style: AppTheme.of(context).captionStyle,
-                ),
-              ],
+              ),
             ),
           ],
         ),
@@ -670,7 +629,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
     String value,
     IconData icon,
   ) => SizedBox(
-    width: (MediaQuery.sizeOf(context).width - 52) / 2,
+    width: (MediaQuery.sizeOf(context).width - 84) / 2,
     child: SurfaceCard(
       padding: const EdgeInsets.all(16),
       child: Column(

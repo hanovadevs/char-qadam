@@ -6,7 +6,13 @@ import 'package:intl/intl.dart';
 class AnimatedTotal extends StatefulWidget {
   final int? value;
   final TextStyle style;
-  const AnimatedTotal({super.key, required this.value, required this.style});
+  final Key? textKey;
+  const AnimatedTotal({
+    super.key,
+    required this.value,
+    required this.style,
+    this.textKey,
+  });
 
   @override
   State<AnimatedTotal> createState() => _AnimatedTotalState();
@@ -24,7 +30,9 @@ class _AnimatedTotalState extends State<AnimatedTotal> {
   @override
   Widget build(BuildContext context) {
     final value = widget.value;
-    if (value == null) return Text('—', style: widget.style);
+    if (value == null) {
+      return Text('—', key: widget.textKey, style: widget.style);
+    }
     final format = NumberFormat.decimalPattern();
     return Semantics(
       label: format.format(value),
@@ -38,8 +46,11 @@ class _AnimatedTotalState extends State<AnimatedTotal> {
             ? Duration.zero
             : const Duration(milliseconds: 420),
         curve: Curves.easeOutCubic,
-        builder: (_, current, _) =>
-            Text(format.format(current.round()), style: widget.style),
+        builder: (_, current, _) => Text(
+          format.format(current.round()),
+          key: widget.textKey,
+          style: widget.style,
+        ),
       ),
     );
   }
@@ -57,12 +68,18 @@ class TabMotion extends StatefulWidget {
 
 class _TabMotionState extends State<TabMotion>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 260),
-    value: 1,
-  );
+  late final AnimationController _controller;
   double _direction = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 260),
+      value: 1,
+    );
+  }
 
   @override
   void didUpdateWidget(covariant TabMotion oldWidget) {

@@ -41,7 +41,16 @@ class SurfaceCard extends StatelessWidget {
     decoration: BoxDecoration(
       color: color ?? AppTheme.of(context).surface,
       borderRadius: BorderRadius.circular(AppTheme.radiusLg),
-      border: Border.all(color: AppTheme.of(context).hairline),
+      border: Border.all(
+        color: AppTheme.of(context).hairline.withValues(alpha: .78),
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: AppTheme.of(context).inkPrimary.withValues(alpha: .045),
+          blurRadius: 18,
+          offset: const Offset(0, 5),
+        ),
+      ],
     ),
     child: Material(
       color: Colors.transparent,

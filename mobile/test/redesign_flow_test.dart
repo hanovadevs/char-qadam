@@ -248,6 +248,7 @@ Future<ProviderContainer> mountPreview(
   ApiClient? api,
   bool used = false,
   bool disableAnimations = true,
+  bool dark = false,
   String? initialPath,
   ActivityState? activity,
   bool settle = true,
@@ -274,7 +275,7 @@ Future<ProviderContainer> mountPreview(
       ],
       child: Consumer(
         builder: (context, ref, _) => MaterialApp.router(
-          theme: AppTheme.lightTheme,
+          theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
           routerConfig: ref.watch(routerProvider),
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context).copyWith(
@@ -921,6 +922,50 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }
+  testWidgets('Lower Steps dashboard shows a useful trail in dark mode', (
+    tester,
+  ) async {
+    await mountPreview(
+      tester,
+      width: 390,
+      height: 844,
+      dark: true,
+      initialPath: '/steps',
+      activity: const ActivityState(
+        settledSteps: 1,
+        todaySteps: 1,
+        hasPermission: true,
+        lastSyncTime: '11:34 PM',
+      ),
+    );
+    await tester.drag(find.byType(ListView).first, const Offset(0, -650));
+    await tester.pumpAndSettle();
+    expect(find.text('Your weekly challenge'), findsOneWidget);
+    expect(find.text('Community leaderboard'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await capture(tester, 'steps-lower-dark');
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+  testWidgets('Activity details fit at 320px with larger text', (tester) async {
+    await mountPreview(
+      tester,
+      width: 320,
+      height: 844,
+      textScale: 2,
+      dark: true,
+      initialPath: '/steps',
+    );
+    final details = find.byKey(const ValueKey('activity-details'));
+    await tester.scrollUntilVisible(
+      details,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(details);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   for (final width in [320.0, 375.0, 414.0, 768.0]) {
     testWidgets(
       'Main screens fit ${width.toInt()}px with real bundled typography',
